@@ -1,0 +1,20 @@
+# 강의 자료는 업로드하지 않음
+lecture/
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+env/
+db.sqlite3
+
+# Node
+node_modules/
+dist/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
