@@ -1,0 +1,149 @@
+# FitLoop 협업 규칙 · API 약속
+
+12/11 기준. 바꿀 일이 생기면 이 문서와 `docs/api-samples/`를 먼저 고치고 서로 알린다.
+
+---
+
+## 1. 브랜치
+
+| 브랜치 | 용도 |
+| --- | --- |
+| `master` | 발표·제출용. 12/22 Feature Freeze 때 `develop`을 한 번만 merge한다. 직접 커밋하지 않는다. |
+| `develop` | 통합 브랜치. 기능이 끝날 때마다 MR로 merge한다. |
+| `feature/<기능>` | 각자 작업 브랜치. `develop`에서 딴다. 예: `feature/auth`, `feature/exercises`, `feature/community`, `feature/workout-log` |
+
+하루 흐름
+1. 아침에 `git switch develop && git pull`
+2. `feature` 브랜치에서 작업 (진행 중인 브랜치가 있으면 `git merge develop`으로 최신화)
+3. 기능 하나가 끝나면 GitLab에 `feature → develop` MR
+4. 상대가 가볍게 확인하고 그날 안에 merge
+
+## 2. 커밋 메시지
+
+`타입: 한글 요약` (본문은 필요할 때만)
+
+| 타입 | 언제 |
+| --- | --- |
+| `feat` | 기능 추가 |
+| `fix` | 버그 수정 |
+| `docs` | 문서 |
+| `refactor` | 동작은 같고 구조만 변경 |
+| `test` | 테스트 |
+| `chore` | 설정, 패키지 |
+| `style` | 포맷, 세미콜론 등 |
+
+예: `feat: 운동 세트 기록 API 추가`, `fix: 토큰 갱신 실패 시 로그아웃 처리`
+
+## 3. 충돌 방지
+
+- **Django 앱 담당**
+  - 최성민: `ai`, `workouts`, `bodymetrics`
+  - 김유민: `config`, `accounts`, `exercises`, `community`, `attendance`, `dashboard`
+  - `attendance`(Attendance 모델, Streak)와 `dashboard`(집계 API)는 명세서 7절 구조에 추가한 앱이다. 출석·대시보드 코드가 `workouts` 앱에 섞이지 않게 분리했다.
+  - 남의 앱을 고쳐야 하면 먼저 말한다.
+- **공통 파일은 바꾸면 바로 공유:** `settings.py`, `config/urls.py`, `requirements.txt`, `package.json`, `router/index.js`, `api/client.js`
+- **마이그레이션은 자기 앱 것만** 만든다.
+- **커밋 금지:** `.env`, `db.sqlite3`, `venv/`, `node_modules/` (`.gitignore`에 있음)
+- `settings.py`에서 `load_dotenv(BASE_DIR / ".env")`를 호출한다. GMS 설정은 `backend/.env.example` 참고.
+
+---
+
+## 4. API 공통 규칙
+
+| 항목 | 규칙 |
+| --- | --- |
+| URL | `/api/...`, 끝에 `/` 붙임 |
+| 인증 | `Authorization: Bearer <access>` (Simple JWT). 토큰 응답은 `auth/token.json` |
+| 필드 이름 | `snake_case` |
+| 날짜 / 시각 | `"2026-12-16"` / `"2026-12-16T18:30:00+09:00"` (`TIME_ZONE = "Asia/Seoul"`, `USE_TZ = True`) |
+| 숫자 | 중량·체성분은 소수(`60.0`), 횟수·세트·점수는 정수 |
+| 값 없음 | 키는 남기고 `null` (키를 빼지 않음) |
+| 오류 | DRF 기본 형식. 일반 `{"detail": "..."}` (`common/error_detail.json`), 입력값 `{"필드": ["메시지"]}` (`common/error_validation.json`) |
+| AI 실패 | HTTP 503 + `{"detail": "사용자에게 보여줄 문구"}` (`common/error_ai.json`). 화면에서 재시도 버튼 표시 |
+| 목록 | 기본은 배열. **운동 검색과 커뮤니티 목록만** 처음부터 페이지 형식 `{"count", "next", "previous", "results"}` (`common/paginated.json`, `PageNumberPagination`, `page_size=10`) |
+
+### enum 값
+
+- **우리가 정한 선택값은 대문자:** `MALE` / `FEMALE` / `UNSPECIFIED`, 목표 `FAT_LOSS` / `HYPERTROPHY` / `ENDURANCE` / `HEALTH`, 수준 `BEGINNER` / `INTERMEDIATE` / `ADVANCED`, 장소 `GYM` / `HOME` / `OUTDOOR`, 상태 `PLANNED` / `IN_PROGRESS` / `COMPLETED` / `SKIPPED`, 교체 사유 `NO_EQUIPMENT` / `PAIN` / `PREFERENCE`, 체성분 출처 `IMAGE` / `MANUAL`
+- **통증 부위 (`pain_areas`, `pain_area`):** `NECK`, `SHOULDER`, `ELBOW`, `WRIST`, `LOWER_BACK`, `HIP`, `KNEE`, `ANKLE`
+- **운동 데이터셋 값은 소문자 그대로, 공백만 `_`로:** `primary_muscles`(`lower_back`, `middle_back`), `equipment`(`body_only`, `e-z_curl_bar`), `category`(`olympic_weightlifting`), `level`(`beginner` / `intermediate` / `expert`). `equipment`가 null이면 `body_only`
+
+### 운동 이미지 URL
+
+- API는 `"/static/exercises/Barbell_Squat/0.jpg"`처럼 **`/static/`부터 시작하는 경로**를 준다 (호스트를 붙이지 않음).
+- 프론트는 공통 함수 하나로 `VITE_API_URL`을 앞에 붙여서 쓴다. 게시물 `routine_snapshot`에 저장할 때도 같은 경로 형식을 쓴다.
+- 이미지가 없는 운동(7개)은 `image_urls: []`
+
+---
+
+## 5. 공통 객체
+
+여러 API에 같은 모양으로 들어가는 객체. 필드를 바꾸면 모든 샘플이 같이 바뀐다.
+
+**ExerciseSummary** (운동 목록, 오늘의 운동, 대체 후보, 완료 세션)
+```json
+{
+  "id": 64,
+  "name_en": "Barbell Squat",
+  "name_ko": "바벨 스쿼트",
+  "equipment": "barbell",
+  "primary_muscles": ["quadriceps"],
+  "image_urls": ["/static/exercises/Barbell_Squat/0.jpg", "/static/exercises/Barbell_Squat/1.jpg"]
+}
+```
+`name_ko`가 null이면 화면에는 `name_en`을 보여준다.
+
+**PlannedExercise** (오늘의 운동 `exercises[]`, 운동 교체 응답): `workouts/today.json`의 항목 하나와 같다.
+
+---
+
+## 6. JSON 샘플 목록 (`docs/api-samples/`)
+
+각 파일은 **응답 본문**이다. 요청 본문이 필요한 것만 `*.request.json`이 따로 있다. 프론트 mock은 이 파일을 그대로 import해서 쓴다.
+
+운동 id는 free-exercise-db `dist/exercises.json` 순서대로 import했을 때의 값이다 (예: Barbell_Squat = 64). 나머지 id·숫자는 예시.
+
+### 김유민이 만들고 최성민이 쓰는 것
+
+| 파일 | API | 최성민이 쓰는 곳 | 필요한 날 |
+| --- | --- | --- | --- |
+| `auth/token.json` | `POST /api/auth/token/` | Axios 인스턴스 (공용) | D1 |
+| `profile/profile.json` | `GET /api/profile/` | 루틴 생성 입력값 | D2 |
+| `exercises/list.json` | `GET /api/exercises/?search=` | 운동 검색 | D2 |
+| `exercises/detail.json` | `GET /api/exercises/{id}/` | 운동 사진 컴포넌트, 운동 상세 | D3 |
+| `exercises/alternatives.json` | `GET /api/exercises/{id}/alternatives/?reason=&pain_area=` | 대체 운동 모달 (상위 5개) | D4 |
+| `workouts/replace.request.json`, `workouts/replace.json` | `POST /api/workout-days/{id}/replace/` | 교체 후 오늘의 운동 화면 갱신 | D4 |
+
+### 최성민이 만들고 김유민이 쓰는 것
+
+| 파일 | API | 김유민이 쓰는 곳 | 필요한 날 |
+| --- | --- | --- | --- |
+| `workouts/sessions_completed.json` | `GET /api/workout-sessions/completed/?unposted=true` | 후기 작성 시 완료 운동 선택, `routine_snapshot` 만들기 | D3 |
+| `workouts/today.json`, `workouts/today_rest_day.json` | `GET /api/workouts/today/` | 대체 운동 모달을 붙일 운동(`exercises[].id`) | D4 |
+| `workouts/session_complete.request.json`, `workouts/session_complete.json` | `POST /api/sessions/{id}/complete/` | 완료 시 출석·Streak 표시 | D4 |
+| `body/body_compositions.json` | `GET /api/body-compositions/` (측정일 오름차순) | 대시보드 체성분 차트, 이전 대비 증감 | D5 |
+
+### 공통
+
+| 파일 | 내용 |
+| --- | --- |
+| `common/error_detail.json` | 403·404 등 일반 오류 |
+| `common/error_validation.json` | 400 입력값 오류 |
+| `common/error_ai.json` | 503 AI 실패 |
+| `common/paginated.json` | 페이지 형식 목록 |
+
+---
+
+## 7. 백엔드 내부 약속
+
+- **출석:** `POST /api/sessions/{id}/complete/`(최성민) 안에서 김유민이 만든 함수를 호출한다.
+  ```python
+  # attendance/services.py (김유민)
+  def record_attendance(user, workout_day) -> dict:
+      """필수 운동을 모두 완료했으면 Attendance 생성. 같은 날 중복 생성 안 함."""
+      return {"date": "2026-12-16", "created": True, "current_streak": 3}
+  ```
+  반환값은 그대로 응답의 `attendance`에 들어간다 (`workouts/session_complete.json`).
+- **대시보드:** 김유민의 `dashboard`는 API를 거치지 않고 `SetLog`, `WorkoutSession`, `BodyComposition` 모델을 직접 조회한다. 필드는 명세서 8절 기준.
+- **볼륨 계산:** 완료 세트(`completed=true`)만 포함. `sessions_completed.json`의 `total_volume_kg`, `completed_sets`도 같은 기준이다.
+- **완료 세션 공유 여부:** `is_posted`는 해당 세션으로 작성한 게시물이 있으면 true. `?unposted=true`면 false인 것만 준다.

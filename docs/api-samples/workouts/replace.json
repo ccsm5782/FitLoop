@@ -1,0 +1,24 @@
+{
+  "id": 901,
+  "order": 1,
+  "exercise": {
+    "id": 418,
+    "name_en": "Leg Press",
+    "name_ko": "레그 프레스",
+    "equipment": "machine",
+    "primary_muscles": ["quadriceps"],
+    "image_urls": ["/static/exercises/Leg_Press/0.jpg", "/static/exercises/Leg_Press/1.jpg"]
+  },
+  "target_sets": 4,
+  "target_reps_min": 8,
+  "target_reps_max": 10,
+  "target_weight": null,
+  "rest_seconds": 120,
+  "notes": "무릎이 발끝 방향과 같도록 유지",
+  "is_required": true,
+  "replaced_from": {
+    "exercise_id": 64,
+    "name_en": "Barbell Squat",
+    "name_ko": "바벨 스쿼트"
+  }
+}
