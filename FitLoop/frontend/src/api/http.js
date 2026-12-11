@@ -82,4 +82,16 @@ export function clearTokens() {
   localStorage.removeItem('refreshToken')
 }
 
+// API가 주는 이미지 경로("/static/exercises/...")에 백엔드 서버 주소를 붙인다.
+// VITE_API_BASE_URL은 "/api"까지 포함하므로 origin(프로토콜+호스트+포트)만 사용한다.
+const API_ORIGIN = new URL(
+  import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api',
+).origin
+
+export function mediaUrl(path) {
+  if (!path) return ''
+  if (/^https?:\/\//.test(path)) return path
+  return `${API_ORIGIN}${path.startsWith('/') ? '' : '/'}${path}`
+}
+
 export default http

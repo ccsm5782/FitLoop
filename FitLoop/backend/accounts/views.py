@@ -9,6 +9,8 @@ from .serializers import SignupSerializer, UserSerializer
 class SignupView(generics.CreateAPIView):
     serializer_class = SignupSerializer
     permission_classes = [AllowAny]
+    # 만료된 토큰이 헤더에 남아 있어도 가입은 되도록 인증을 검사하지 않는다
+    authentication_classes = []
 
 
 class MeView(APIView):
