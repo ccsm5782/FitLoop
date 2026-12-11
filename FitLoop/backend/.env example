@@ -1,0 +1,11 @@
+DJANGO_SECRET_KEY=change-me
+DJANGO_DEBUG=True
+DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+
+GMS_BASE_URL=https://gms.ssafy.io/gmsapi/
+GMS_CHAT_PATH=api.openai.com/v1/chat/completions
+GMS_API_KEY=
+GMS_API_KEY_HEADER=Authorization
+GMS_USE_BEARER=True
+GMS_MODEL=gpt-5-mini
+GMS_TIMEOUT_SECONDS=30

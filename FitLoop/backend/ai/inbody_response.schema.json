@@ -1,0 +1,62 @@
+{
+  "type": "object",
+  "required": [
+    "measured_at",
+    "weight_kg",
+    "skeletal_muscle_mass_kg",
+    "body_fat_mass_kg",
+    "body_fat_percentage",
+    "bmi",
+    "confidence",
+    "warnings"
+  ],
+  "properties": {
+    "measured_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "weight_kg": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "skeletal_muscle_mass_kg": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "body_fat_mass_kg": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "body_fat_percentage": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "bmi": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
