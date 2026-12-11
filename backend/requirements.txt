@@ -1,4 +1,0 @@
-requests>=2.32
-python-dotenv>=1.0
-jsonschema>=4.23
-Pillow>=11.0
