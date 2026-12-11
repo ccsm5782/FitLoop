@@ -796,7 +796,7 @@ GMS 호출은 `ai/client.py` 한 곳에서만 하고, 규격은 코드에 하드
 - `GET /models`는 지원하지 않는다 (500)
 - 오류 형식: GMS 자체 오류는 `{"message": "[GMS 에러] ..."}`, 모델 서버 오류는 `{"message": "[OpenAI 에러] ...", "error": {"error": {"message": ...}}}`
 
-구현: `backend/ai/client.py` (12/11 완료). 설정은 Django settings 값이 있으면 그 값을, 없으면 환경변수를 쓴다. `settings.py`에서 `load_dotenv(BASE_DIR / ".env")`만 호출하면 된다.
+구현: `FitLoop/backend/ai/client.py` (12/11 완료). 설정은 Django settings 값이 있으면 그 값을, 없으면 환경변수(`.env`)를 쓴다. 스키마 원본은 `ai/routine_response.schema.json`, `ai/inbody_response.schema.json`이다.
 
 ```python
 from ai.client import GMSClient
@@ -813,7 +813,7 @@ except GMSError as exc:
 - timeout·연결 오류·5xx는 1회 재시도, 429는 바로 `GMSRateLimitError`
 - 예외: `GMSConfigError`, `GMSTimeoutError`, `GMSRateLimitError`, `GMSServerError`, `GMSResponseError`(빈 응답·JSON 아님·길이 잘림), `GMSValidationError`(스키마 불일치, `.data`에 원본)
 - API Key·프롬프트·이미지 Base64는 로그에 남기지 않음
-- 테스트: `python -m unittest ai.tests` (네트워크 없음), `python -m ai.smoke_test` (실제 GMS 호출)
+- 테스트 (`FitLoop/backend`에서): `python manage.py test` (네트워크 없음), `python -m ai.smoke_test` (실제 GMS 호출)
 
 처리할 실패 상황: timeout, 잘못된 JSON, 빈 응답, 존재하지 않는 exercise_id, 이미지 인식 실패, 일부 체성분 값 누락, 사용량 제한, 서버 오류. 루틴 생성이 실패하면 재시도 버튼을 보여준다.
 
@@ -1142,6 +1142,7 @@ FitLoop의 community 앱을 구현해 줘.
 # Django
 DJANGO_SECRET_KEY=
 DJANGO_DEBUG=True
+DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
 
 # SSAFY GMS (12/11 실제 호출로 확인)
 GMS_BASE_URL=https://gms.ssafy.io/gmsapi/api.openai.com/v1
@@ -1153,6 +1154,6 @@ GMS_MODEL=gpt-4.1-mini
 GMS_VISION_MODEL=gpt-4.1-mini
 GMS_TIMEOUT_SECONDS=30
 
-# Vue (frontend/.env.local)
-VITE_API_URL=http://127.0.0.1:8000
+# Vue (FitLoop/frontend/.env)
+VITE_API_BASE_URL=http://127.0.0.1:8000/api
 ```

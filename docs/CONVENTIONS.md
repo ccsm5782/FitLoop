@@ -38,17 +38,28 @@
 
 예: `feat: 운동 세트 기록 API 추가`, `fix: 토큰 갱신 실패 시 로그아웃 처리`
 
-## 3. 충돌 방지
+## 3. 폴더 구조와 충돌 방지
+
+```text
+12-pjt/
+├─ FitLoop/
+│  ├─ backend/      Django (config, accounts, ai, ...)  ← .env.example을 .env로 복사
+│  └─ frontend/     Vue 3 + Vite                        ← .env.example을 .env로 복사
+├─ docs/            CONVENTIONS.md, api-samples/
+├─ pjt_12/          12회차 템플릿 (수정하지 않음)
+└─ FitLoop_Project_Spec_v2.md
+```
 
 - **Django 앱 담당**
   - 최성민: `ai`, `workouts`, `bodymetrics`
   - 김유민: `config`, `accounts`, `exercises`, `community`, `attendance`, `dashboard`
   - `attendance`(Attendance 모델, Streak)와 `dashboard`(집계 API)는 명세서 7절 구조에 추가한 앱이다. 출석·대시보드 코드가 `workouts` 앱에 섞이지 않게 분리했다.
   - 남의 앱을 고쳐야 하면 먼저 말한다.
-- **공통 파일은 바꾸면 바로 공유:** `settings.py`, `config/urls.py`, `requirements.txt`, `package.json`, `router/index.js`, `api/client.js`
+- **공통 파일은 바꾸면 바로 공유:** `settings.py`, `config/urls.py`, `requirements.txt`, `package.json`, `router/index.js`, `src/api/http.js`
 - **마이그레이션은 자기 앱 것만** 만든다.
 - **커밋 금지:** `.env`, `db.sqlite3`, `venv/`, `node_modules/` (`.gitignore`에 있음)
-- `settings.py`에서 `load_dotenv(BASE_DIR / ".env")`를 호출한다. GMS 설정은 `backend/.env.example` 참고.
+- **비밀 값은 `.env`에만:** `DJANGO_SECRET_KEY`, `GMS_API_KEY`. `settings.py`는 `.env`에서 읽고, `DJANGO_SECRET_KEY`가 없으면 서버가 뜨지 않는다.
+- **패키지:** 백엔드 `FitLoop/backend/requirements.txt`, 프론트 `FitLoop/frontend/package.json` 하나씩만 쓴다.
 
 ---
 
@@ -57,7 +68,8 @@
 | 항목 | 규칙 |
 | --- | --- |
 | URL | `/api/...`, 끝에 `/` 붙임 |
-| 인증 | `Authorization: Bearer <access>` (Simple JWT). 토큰 응답은 `auth/token.json` |
+| 프론트 API 주소 | `VITE_API_BASE_URL=http://127.0.0.1:8000/api` (`/api`까지 포함). 요청은 `src/api/http.js`의 `http` 인스턴스로만 보낸다 |
+| 인증 | `Authorization: Bearer <access>` (Simple JWT, access 30분 / refresh 7일). 토큰 응답은 `auth/token.json`. `http.js`가 토큰 첨부와 401 시 갱신을 처리한다 |
 | 필드 이름 | `snake_case` |
 | 날짜 / 시각 | `"2026-12-16"` / `"2026-12-16T18:30:00+09:00"` (`TIME_ZONE = "Asia/Seoul"`, `USE_TZ = True`) |
 | 숫자 | 중량·체성분은 소수(`60.0`), 횟수·세트·점수는 정수 |
@@ -75,7 +87,12 @@
 ### 운동 이미지 URL
 
 - API는 `"/static/exercises/Barbell_Squat/0.jpg"`처럼 **`/static/`부터 시작하는 경로**를 준다 (호스트를 붙이지 않음).
-- 프론트는 공통 함수 하나로 `VITE_API_URL`을 앞에 붙여서 쓴다. 게시물 `routine_snapshot`에 저장할 때도 같은 경로 형식을 쓴다.
+- 프론트는 `src/api/http.js`의 `mediaUrl(path)`로 감싸서 쓴다. `VITE_API_BASE_URL`에서 `/api`를 뺀 서버 주소를 붙여 준다.
+  ```js
+  import { mediaUrl } from '@/api/http'
+  // <img :src="mediaUrl(exercise.image_urls[0])" />
+  ```
+- 게시물 `routine_snapshot`에 저장할 때도 같은 `/static/...` 경로 형식을 쓴다.
 - 이미지가 없는 운동(7개)은 `image_urls: []`
 
 ---
@@ -83,6 +100,12 @@
 ## 5. 공통 객체
 
 여러 API에 같은 모양으로 들어가는 객체. 필드를 바꾸면 모든 샘플이 같이 바뀐다.
+
+**UserSummary** (`/api/auth/me/`, 회원가입 응답, 게시물·댓글 `author`)
+```json
+{"id": 4, "username": "fitminsu", "nickname": "민수"}
+```
+화면에 사람 이름을 보여줄 때는 `nickname`을 쓴다 (`username`은 로그인 아이디).
 
 **ExerciseSummary** (운동 목록, 오늘의 운동, 대체 후보, 완료 세션)
 ```json
@@ -113,7 +136,9 @@
 
 | 파일 | API | 최성민이 쓰는 곳 | 필요한 날 |
 | --- | --- | --- | --- |
-| `auth/token.json` | `POST /api/auth/token/` | Axios 인스턴스 (공용) | D1 |
+| `auth/signup.request.json`, `auth/signup.json` | `POST /api/auth/signup/` | 회원가입 화면 (공용) | D1 (구현 완료) |
+| `auth/token.json` | `POST /api/auth/token/` | Axios 인스턴스 (공용) | D1 (구현 완료) |
+| `auth/me.json` | `GET /api/auth/me/` | 로그인 사용자 표시 (UserSummary) | D1 (구현 완료) |
 | `profile/profile.json` | `GET /api/profile/` | 루틴 생성 입력값 | D2 |
 | `exercises/list.json` | `GET /api/exercises/?search=` | 운동 검색 | D2 |
 | `exercises/detail.json` | `GET /api/exercises/{id}/` | 운동 사진 컴포넌트, 운동 상세 | D3 |
