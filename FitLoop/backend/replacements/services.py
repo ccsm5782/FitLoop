@@ -12,6 +12,7 @@ from workouts.selectors import (
     GYM_EQUIPMENT,
     HOME_EQUIPMENT,
     LEVELS_BY_PROFILE,
+    PAIN_RULES,
     is_risky,
     normalize_pain_areas,
 )
@@ -19,6 +20,8 @@ from workouts.selectors import (
 from .models import ReplaceReason, ReplacementHistory
 
 ALTERNATIVE_COUNT = 5
+# 보조근 목록에 있어도 자세를 잡아 주는 근육이라, 대신 채울 근육으로는 쓰지 않는다 (스쿼트의 허리 등)
+STABILIZER_MUSCLES = {"lower back", "abdominals"}
 # 루틴에 쓰는 종류. 스트레칭·유산소는 근력 운동의 대체로 맞지 않아 뺀다
 ROUTINE_CATEGORIES = {"strength", "powerlifting", "plyometrics"}
 
@@ -31,9 +34,13 @@ def _preference_bonus(preference):
     return bonus - min(preference.replace_out_count, 2)
 
 
-def score(original, candidate, preference=None):
-    """주동근 일치 5 + 보조근 일치 2 + 종류 일치 2 + 동작 방식 일치 1 + 사용자 선호 보정 (근육은 겹치는 수만큼)."""
-    primary = len(set(original.primary_muscles) & set(candidate.primary_muscles))
+def score(original, candidate, preference=None, targets=None):
+    """주동근 일치 5 + 보조근 일치 2 + 종류 일치 2 + 동작 방식 일치 1 + 사용자 선호 보정 (근육은 겹치는 수만큼).
+
+    targets는 대신 채울 근육이다. 기본은 원래 운동의 주동근이고, 통증으로 바꿀 때만 달라진다.
+    """
+    targets = set(original.primary_muscles) if targets is None else targets
+    primary = len(targets & set(candidate.primary_muscles))
     secondary = len(set(original.secondary_muscles) & set(candidate.secondary_muscles))
     return (
         5 * primary
@@ -61,15 +68,22 @@ def find_alternatives(user, original, reason=None, pain_area=None, exclude_ids=(
         # 그 기구가 없으니 같은 기구를 쓰는 운동은 뺀다 (맨몸·다른 기구 운동만 남음)
         queryset = queryset.exclude(equipment=original.equipment)
 
+    # 지금 아파서 바꾸는 경우, 아픈 부위에 부담을 주는 근육이 주동근인 운동은 난이도와 관계없이 뺀다.
+    # 원래 운동의 주동근이 그 근육뿐이면 같이 쓰던 보조근을 대신 채운다 (무릎 통증: 스쿼트 → 엉덩이·햄스트링 운동)
+    stressed = set(PAIN_RULES[pain_area][1]) if reason == ReplaceReason.PAIN and pain_area in PAIN_RULES else set()
+    targets = (set(original.primary_muscles) - stressed) or (
+        set(original.secondary_muscles) - stressed - STABILIZER_MUSCLES
+    )
+
     preferences = {p.exercise_id: p for p in user.exercise_preferences.all()}
-    muscles = set(original.primary_muscles)
     candidates = []
     for exercise in queryset:
-        if not muscles & set(exercise.primary_muscles):
-            continue  # 주동근이 하나도 겹치지 않으면 대체가 아니다
-        if is_risky(exercise, pain_areas):
+        primary = set(exercise.primary_muscles)
+        if not targets & primary:
+            continue  # 채울 근육을 주로 쓰지 않으면 대체가 아니다
+        if stressed & primary or is_risky(exercise, pain_areas):
             continue
-        candidates.append((score(original, exercise, preferences.get(exercise.pk)), exercise))
+        candidates.append((score(original, exercise, preferences.get(exercise.pk), targets), exercise))
 
     # 점수가 같으면 자주 쓰는 운동, 사진이 있는 운동을 먼저 보여 준다
     candidates.sort(key=lambda item: (

@@ -73,6 +73,27 @@ class AlternativesTests(ReplacementTestCase):
         self.assertNotIn(self.lunge.id, ids)
         self.assertIn(self.leg_press.id, self.ids(self.client.get(alternatives_url(self.squat))))
 
+    def test_knee_pain_replaces_quad_move_with_hip_and_hamstring_moves(self):
+        # 무릎이 아파서 스쿼트를 바꾸면 초급 스쿼트도 빼고, 스쿼트가 같이 쓰던 엉덩이·햄스트링 운동을 보여 준다
+        bridge = create_exercise(
+            "Barbell_Glute_Bridge", primary_muscles=["glutes"], secondary_muscles=["hamstrings"]
+        )
+        curl = create_exercise(
+            "Lying_Leg_Curls", equipment="machine", mechanic="isolation", primary_muscles=["hamstrings"]
+        )
+        res = self.client.get(alternatives_url(self.squat, reason="PAIN", pain_area="KNEE"))
+        ids = self.ids(res)
+        for quad_move in (self.leg_press, self.goblet, self.lunge, self.front_squat):
+            self.assertNotIn(quad_move.id, ids)
+        self.assertEqual(set(ids), {bridge.id, curl.id})
+        self.assertEqual(ids[0], bridge.id)  # 보조근(햄스트링)까지 겹치는 쪽이 먼저
+
+    def test_pain_elsewhere_keeps_same_muscle_moves(self):
+        # 손목은 하체 근육과 관계가 없어서 대퇴사두 운동이 그대로 후보에 남는다
+        ids = self.ids(self.client.get(alternatives_url(self.squat, reason="PAIN", pain_area="WRIST")))
+        self.assertIn(self.leg_press.id, ids)
+        self.assertIn(self.goblet.id, ids)
+
     def test_profile_level_and_location(self):
         expert = create_exercise("Expert_Squat", level="expert", **QUAD)
         self.assertNotIn(expert.id, self.ids(self.client.get(alternatives_url(self.squat))))
