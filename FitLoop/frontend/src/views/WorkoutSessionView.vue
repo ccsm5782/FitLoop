@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { completeSession, getSession } from '@/api/workouts'
 import ExerciseLogCard from '@/components/workout/ExerciseLogCard.vue'
+import ReplaceExerciseModal from '@/components/workout/ReplaceExerciseModal.vue'
 import { PAIN_AREAS, errorMessage, exerciseName } from '@/utils/labels'
 
 const route = useRoute()
@@ -13,6 +14,8 @@ const completing = ref(false)
 const loadError = ref('')
 const error = ref('')
 const form = reactive({ overall_rpe: null, pain_occurred: false, pain_area: null, feedback_note: '' })
+// 대체 운동 모달을 연 계획 운동 (김유민)
+const replacing = ref(null)
 
 const finished = computed(() => session.value?.status === 'COMPLETED')
 const exercises = computed(() => session.value?.workout_day.exercises ?? [])
@@ -54,6 +57,11 @@ async function complete() {
   } catch (e) { error.value = errorMessage(e, '운동을 완료하지 못했습니다.') }
   finally { completing.value = false }
 }
+
+async function onReplaced() {
+  replacing.value = null
+  await load()
+}
 onMounted(load)
 </script>
 
@@ -82,6 +90,15 @@ onMounted(load)
       <ExerciseLogCard
         v-for="item in exercises" :key="`${item.id}-${item.exercise.id}`"
         :session-id="session.id" :planned="item" :log="logFor(item)" :readonly="finished" @saved="onSaved"
+      >
+        <template #actions>
+          <p v-if="logFor(item)?.pain_occurred" class="notice">통증이 있었다면 부담이 적은 운동으로 바꿔 보세요.</p>
+          <button type="button" @click="replacing = item">대체 운동</button>
+        </template>
+      </ExerciseLogCard>
+      <ReplaceExerciseModal
+        v-if="replacing" :planned="replacing" :workout-day-id="session.workout_day.id"
+        :pain-area="logFor(replacing)?.pain_area ?? null" @close="replacing = null" @replaced="onReplaced"
       />
       <section v-if="replacedLogs.length" class="card">
         <h3>교체하기 전에 한 운동</h3>

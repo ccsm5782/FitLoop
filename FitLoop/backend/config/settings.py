@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     "bodymetrics",
     "community",
     "attendance",
+    "replacements",
 ]
 
 MIDDLEWARE = [
