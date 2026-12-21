@@ -24,7 +24,7 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 | 플랜, 오늘의 운동, 운동 수행·기록 화면 | 최성민 | 완료 |
 | 인바디 분석·확인·저장 | 최성민 | 완료 |
 | 다음 주 AI 조정 | 최성민 | 완료 |
-| 로그인, 운동 데이터·검색, 프로필 | 김유민 | 완료 (아래 요청 S-3~S-5 남음) |
+| 로그인, 운동 데이터·검색, 프로필 | 김유민 | 완료 (아래 요청 S-3, S-5 남음) |
 | 커뮤니티 | 김유민 | 완료 (후기·좋아요·댓글, 아래 Y-1 남음) |
 | 대체 운동, 출석·Streak | 김유민 | develop에 없음 |
 | 대시보드 | 김유민 | develop에 없음 |
@@ -37,10 +37,13 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 
 ### 요청
 
-- [ ] **S-1. pull한 뒤 마이그레이션 실행.** `workouts`에 테이블이 추가되고 `bodymetrics` 앱이 새로 생겼다. `FitLoop/backend`에서 `python manage.py migrate`를 실행한다.
-- [ ] **S-2. `.env`의 GMS 모델 변경.** `gpt-5-mini`는 서비스가 종료되어 404가 난다. `GMS_MODEL`과 `GMS_VISION_MODEL`을 모두 `gpt-5.4-mini`로 바꾼다.
+- [x] **S-1. pull한 뒤 마이그레이션 실행.** `workouts`에 테이블이 추가되고 `bodymetrics` 앱이 새로 생겼다. `FitLoop/backend`에서 `python manage.py migrate`를 실행한다.
+  - 12/21 완료. `bodymetrics 0001`, `workouts 0002` 적용.
+- [x] **S-2. `.env`의 GMS 모델 변경.** `gpt-5-mini`는 서비스가 종료되어 404가 난다. `GMS_MODEL`과 `GMS_VISION_MODEL`을 모두 `gpt-5.4-mini`로 바꾼다.
+  - 12/21 완료. 두 값 모두 `gpt-5.4-mini`로 변경.
 - [ ] **S-3. 프로필 화면이 기존 값을 불러오게 하기.** `/onboarding`에 다시 들어가면 입력칸이 기본값으로 나오고, 그대로 저장하면 기존 프로필을 덮어쓴다.
-- [ ] **S-4. 로그아웃 버튼.** `authStore.logout()`은 있는데 화면에서 부르는 곳이 없다. 발표에서 두 계정을 오가려면 필요하다.
+- [x] **S-4. 로그아웃 버튼.** `authStore.logout()`은 있는데 화면에서 부르는 곳이 없다. 발표에서 두 계정을 오가려면 필요하다.
+  - 12/21 완료. `App.vue` 헤더에 "닉네임님 · 로그아웃" 추가. 로그아웃하면 `/login`으로 이동한다.
 - [ ] **S-5. 한글 운동명.** `import_exercises`가 `name_ko`를 채우지 않아 모두 비어 있고, 화면에는 영어 이름이 나온다. 전체가 어려우면 자주 쓰는 운동만 채워도 된다. 목록은 `workouts/selectors.py`의 `COMMON_EXERCISES`(76개)를 쓰면 된다.
 
 ### 유민님 기능과 연결되는 곳
@@ -71,6 +74,9 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 - [ ] **Y-2. 커뮤니티 샘플 JSON.** 응답 형식은 아래 작업 기록에 적었다. `docs/api-samples/community/`에 넣어 주세요(샘플은 최성민 관리 규칙).
 
 ### 작업 기록
+
+- **2026-12-21** (`feature/community`, 로그아웃)
+  - `App.vue` 헤더: 로그인 상태면 메뉴, 닉네임, 로그아웃 버튼을 보여 주고, 로그아웃 상태면 로그인·회원가입 링크만 보여 준다. 로그아웃할 때 인바디 분석 임시값(`bodyMetrics` store의 `draft`)도 비운다.
 
 - **2026-12-21** (`feature/community`)
   - 추가: `community` 앱. `CommunityPost`(`workout_session`은 OneToOneField, `SET_NULL`, related_name `community_post`), `PostLike`(User M:N Post, `UniqueConstraint`), `Comment`. 성민님 `posted_session_ids`와 `?unposted=true`가 그대로 동작하는 것을 테스트로 확인했다.
