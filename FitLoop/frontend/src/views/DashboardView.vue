@@ -240,7 +240,7 @@ onMounted(() => {
               <div v-for="item in BODY_CHARTS" :key="item.field">
                 <p>
                   {{ item.title }} <strong>{{ body.latest[item.field] ?? '-' }}{{ body.latest[item.field] !== null ? item.unit : '' }}</strong>
-                  <span v-if="body.change && body.change[item.field] !== null" class="muted"> {{ signed(body.change[item.field], item.unit) }}</span>
+                  <span v-if="body.change && body.change[item.field] !== null" class="muted change">{{ signed(body.change[item.field], item.unit) }}</span>
                 </p>
                 <ChartCanvas
                   v-if="bodyChart(item.field).rows.length > 1" type="line" :unit="item.unit" :height="120"
@@ -281,6 +281,7 @@ p { margin: 0; }
 .bests { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
 .body-grid { display: grid; gap: 12px; }
+.change { margin-left: 6px; } /* 템플릿 공백은 컴파일 때 지워져 값과 증감이 붙어 보인다 */
 details summary { cursor: pointer; color: #475467; }
 table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.9rem; }
 th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid #eaecf0; }
