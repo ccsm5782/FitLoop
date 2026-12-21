@@ -8,6 +8,7 @@
     "primary_muscles": ["quadriceps"],
     "image_urls": ["/static/exercises/Barbell_Squat/0.jpg", "/static/exercises/Barbell_Squat/1.jpg"]
   },
+  "is_hold": false,
   "satisfaction": 4,
   "rpe": 8,
   "pain_occurred": true,

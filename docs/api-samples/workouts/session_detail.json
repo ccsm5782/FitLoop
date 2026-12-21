@@ -6,6 +6,7 @@
   "ended_at": null,
   "overall_rpe": null,
   "total_volume_kg": 1800.0,
+  "is_posted": false,
   "workout_day": {
     "id": 57,
     "plan_id": 3,
@@ -71,6 +72,7 @@
         "primary_muscles": ["quadriceps"],
         "image_urls": ["/static/exercises/Barbell_Squat/0.jpg", "/static/exercises/Barbell_Squat/1.jpg"]
       },
+      "is_hold": false,
       "satisfaction": 4,
       "rpe": 8,
       "pain_occurred": true,

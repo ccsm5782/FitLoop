@@ -163,6 +163,15 @@ id와 숫자는 모두 예시다. 운동 id는 import한 데이터에 따라 PC�
 | `workouts/session_log.request.json`, `workouts/session_log.json` | `POST /api/sessions/{id}/logs/` (같은 종목을 다시 보내면 덮어쓴다) |
 | `body/extract.json` | `POST /api/body-compositions/extract/` (multipart `image`). 저장은 하지 않고 읽은 값만 준다. 못 읽은 값은 null |
 
+### 김유민이 만들고 김유민 화면에서 쓰는 것 (참고용)
+
+| 파일 | API |
+| --- | --- |
+| `community/posts.json` | `GET /api/community/posts/` (20개씩, `?mine=true`면 내 글만). `show_set_details`가 false면 `sets`는 null |
+| `community/post.request.json`, `community/post.json` | `POST /api/community/posts/` (201), `GET`·`PATCH /api/community/posts/{id}/`. 수정은 제목, 본문, `show_set_details`만 가능 |
+| `community/like.json` | `PUT`·`DELETE /api/community/posts/{id}/like/` |
+| `community/comment.request.json`, `community/comments.json` | `GET /api/community/posts/{id}/comments/` (배열, 오래된 순). `POST`와 `PATCH /api/community/comments/{id}/`는 배열의 한 항목과 같은 모양 |
+
 ### 공통
 
 | 파일 | 내용 |
@@ -185,8 +194,9 @@ id와 숫자는 모두 예시다. 운동 id는 import한 데이터에 따라 PC�
   ```
   반환값은 그대로 응답의 `attendance`에 들어간다 (`workouts/session_complete.json`).
 - **대시보드:** 김유민의 `dashboard`는 API를 거치지 않고 `SetLog`, `WorkoutSession`, `BodyComposition` 모델을 직접 조회한다. 필드는 명세서 8절 기준.
+- **버티는 운동:** 종목 기록의 `is_hold`가 true면(플랭크 등) `sets`의 `reps`는 횟수가 아니라 초다.
 - **볼륨 계산:** 완료 세트(`completed=true`)만 포함. `sessions_completed.json`의 `total_volume_kg`, `completed_sets`도 같은 기준이다.
-- **완료 세션 공유 여부:** `is_posted`는 해당 세션으로 작성한 게시물이 있으면 true. `?unposted=true`면 false인 것만 준다.
+- **완료 세션 공유 여부:** `is_posted`는 해당 세션으로 작성한 게시물이 있으면 true. `?unposted=true`면 false인 것만 준다. `GET /api/sessions/{id}/`에도 같은 값이 있다.
 
 ### `workouts` 모델 (2026-12-21 확정)
 

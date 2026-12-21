@@ -70,7 +70,11 @@ onMounted(load)
         <h2>운동을 완료했어요</h2>
         <p>총 볼륨 <strong>{{ session.total_volume_kg.toLocaleString() }}kg</strong> · 기록한 종목 {{ session.exercise_logs.length }}개<template v-if="session.overall_rpe"> · 전체 강도 {{ session.overall_rpe }}</template></p>
         <p v-if="attendance">현재 {{ attendance.current_streak }}일 연속 운동 중이에요.</p>
-        <RouterLink class="button" to="/plans">플랜으로 돌아가기</RouterLink>
+        <div class="row">
+          <!-- 후기는 운동 하나에 한 번만 쓸 수 있다 -->
+          <RouterLink v-if="!session.is_posted" class="button primary" :to="`/community/new?session=${session.id}`">후기 쓰기</RouterLink>
+          <RouterLink class="button" to="/plans">플랜으로 돌아가기</RouterLink>
+        </div>
       </section>
       <p v-else class="muted"><strong>진행률 {{ doneCount }}/{{ exercises.length }}</strong> · 한 종목을 마칠 때마다 저장해 주세요.</p>
 

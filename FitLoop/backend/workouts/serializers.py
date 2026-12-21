@@ -12,7 +12,7 @@ from .models import (
     WorkoutPlan,
     WorkoutSession,
 )
-from .selectors import is_hold
+from .selectors import is_hold, posted_session_ids
 
 # ----------------------------------------------------------------------
 # 계획 (docs/api-samples/workouts/plan.json, today.json)
@@ -96,15 +96,20 @@ class SetLogSerializer(serializers.ModelSerializer):
 
 class ExerciseLogSerializer(serializers.ModelSerializer):
     exercise = ExerciseSummarySerializer(read_only=True)
+    is_hold = serializers.SerializerMethodField()
     completed_sets = serializers.SerializerMethodField()
     sets = SetLogSerializer(many=True, read_only=True)
 
     class Meta:
         model = ExerciseLog
         fields = (
-            "id", "exercise", "satisfaction", "rpe", "pain_occurred",
+            "id", "exercise", "is_hold", "satisfaction", "rpe", "pain_occurred",
             "pain_area", "completed_sets", "sets",
         )
+
+    def get_is_hold(self, obj):
+        # true면 sets의 reps는 횟수가 아니라 초
+        return is_hold(obj.exercise)
 
     def get_completed_sets(self, obj):
         return sum(item.completed for item in obj.sets.all())
@@ -138,11 +143,15 @@ class SessionSummarySerializer(serializers.ModelSerializer):
 
 
 class SessionDetailSerializer(SessionSummarySerializer):
+    is_posted = serializers.SerializerMethodField()
     workout_day = WorkoutDaySerializer(read_only=True)
     exercise_logs = ExerciseLogDetailSerializer(many=True, read_only=True)
 
     class Meta(SessionSummarySerializer.Meta):
-        fields = (*SessionSummarySerializer.Meta.fields, "workout_day", "exercise_logs")
+        fields = (*SessionSummarySerializer.Meta.fields, "is_posted", "workout_day", "exercise_logs")
+
+    def get_is_posted(self, obj):
+        return obj.id in posted_session_ids(obj.user)
 
 
 class CompletedSessionSerializer(SessionSummarySerializer):
