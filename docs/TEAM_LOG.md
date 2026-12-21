@@ -28,7 +28,7 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 | 커뮤니티 | 김유민 | 완료 (후기·좋아요·댓글) |
 | 출석·Streak | 김유민 | 완료 (`feature/attendance`, 아래 Y-5) |
 | 대체 운동 | 김유민 | 완료 (`feature/replacements`, 아래 Y-6) |
-| 대시보드 | 김유민 | develop에 없음 |
+| 대시보드 | 김유민 | 완료 (`feature/dashboard`, 아래 Y-7) |
 | README, 데모 데이터 | 최성민 | 완료 (유민님 기능 부분은 S-6 필요) |
 | 전체 통합 테스트, master 병합 | 공동 | 12/22 마감 전 |
 
@@ -65,6 +65,7 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 - [ ] **S-11. 연속 운동일을 세는 방식 정하기.** 지금은 명세서 14절대로 달력 날짜가 이어져야 해서, 월·수·금처럼 주 3일 운동하는 사용자는 계획을 모두 지켜도 계속 1일이다. 데모 계정도 월·수·금이라 시연 때 "1일 연속"으로 나온다.
   - 제안: 플랜에서 쉬는 날은 건너뛰고, 운동하기로 한 날을 빠뜨렸을 때만 끊기게 한다. 바꾼다면 `attendance/services.py`의 `current_streak`와 `best_streak`, 명세서 14절을 함께 고친다.
   - 아직 정하지 않았다. 유민님 의견을 이 아래에 적어 주세요.
+  - 12/21 제안대로 바꿨다. 플랜에서 운동하기로 한 날만 세고 쉬는 날은 건너뛴다. 오늘 운동을 아직 안 했으면 끊지 않는다. 계획한 날의 운동을 다음 날 해도 그날 지킨 것으로 친다. 명세서 14절도 고쳤다. 단위가 "일"이 아니라 "회"에 가까워서 대시보드에는 "연속 운동 N회"로 적었다.
 
 ### 유민님 기능과 연결되는 곳
 
@@ -120,8 +121,20 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 - [ ] **Y-6. 대체 운동 연결 확인.** `feature/replacements`가 develop에 합쳐지면 pull한 뒤 `python manage.py migrate`를 실행한다(`replacements 0001`).
   - 약속대로 `WorkoutSessionView.vue`의 `actions` 슬롯에 "대체 운동" 버튼과 모달을 넣었다(추가한 줄만, 기존 코드는 그대로). 교체하면 `load()`를 다시 부른다. 통증을 기록한 종목에는 "부담이 적은 운동으로 바꿔 보세요" 안내가 함께 나온다.
   - 대체 후보 API에 선택 쿼리 `workout_day_id`를 추가했다. 주면 그날 이미 계획에 있는 운동을 후보에서 뺀다. 응답 모양은 샘플 그대로다. `CONVENTIONS.md`의 API 설명에 한 줄 넣어 주세요(샘플은 최성민 관리 규칙).
+- [ ] **Y-7. 대시보드 확인과 샘플.** `feature/dashboard`가 develop에 합쳐지면 pull한 뒤 **`npm install`**을 실행한다(`chart.js` 추가). 백엔드 마이그레이션은 없다.
+  - 홈(`/`)을 대시보드로 바꿨다(S-10). `/dashboard`도 같은 화면으로 간다. `HomeView.vue`는 지웠다.
+  - 응답 형식은 아래 작업 기록에 적었다. `docs/api-samples/dashboard/summary.json`에 넣어 주세요(샘플은 최성민 관리 규칙). 데모 계정 기준 값은 연속 1회(최고 4회), 완료율 83%, 30일 볼륨 24,397kg이었다.
+  - 연속 운동일 계산을 바꿔서(S-11) 운동 완료 화면의 "N일 연속" 문구가 "N회 연속"이 더 맞다. 성민님 파일이라 고치지 않았다.
 
 ### 작업 기록
+
+- **2026-12-21** (`feature/dashboard`, 대시보드·연속 운동일)
+  - 추가: `dashboard` 앱(모델 없음). `GET /api/dashboard/summary/?period=7d|30d|90d`(기본 30d, 그 외 400).
+  - 응답: `period{key,start,end}`, `streak{current,best}`, `this_week{completed_sessions,planned_days}`(월~일), `completed_sessions`, `completion_rate`(0~100 정수, 계획이 없으면 null), `total_volume_kg`, `volume_trend[{date,volume_kg}]`, `one_rm[{exercise{id,name_en,name_ko},best_kg,trend[{date,one_rm_kg}]}]`(기록한 날이 많은 3종목), `muscle_volume[{muscle,volume_kg}]`, `body_composition{history[],latest,change}`(측정일 오름차순, 이전 측정 대비 증감, 한쪽이 비면 null).
+  - 계산(명세서 15절): 완료한 세트만, 날짜는 운동을 완료한 한국 날짜. 1RM은 Epley, 버티는 운동(`force == "static"`)은 뺀다. 완료율은 기간 안 운동일의 필수 종목 기준이고, 오늘 아직 안 한 운동은 뺀다. 부위별 볼륨은 주동근 수로 나눠 배분한다.
+  - 연속 운동일을 S-11대로 바꿨다(`attendance/services.py`의 `planned_dates`, `current_streak`, `best_streak`). 출석 테스트도 새 규칙으로 고쳤다.
+  - 화면: `DashboardView.vue`(오늘의 운동, 핵심 숫자 4개, 볼륨 막대, 1RM 선, 부위별 가로 막대, 체성분 작은 차트 3개, 차트마다 "표로 보기"), `components/dashboard/ChartCanvas.vue`(Chart.js), `api/dashboard.js`. 체성분은 단위가 달라 한 차트에 겹치지 않고 따로 그렸다.
+  - 고친 공통 파일: `settings.py`(`dashboard` 1줄), `config/urls.py`(1줄), `package.json`(`chart.js`), `router/index.js`(홈을 대시보드로, `/dashboard` 추가). 테스트 170개 통과(대시보드 8개 추가, 데모 데이터로 만든 기록 포함), `npm run build` 통과.
 
 - **2026-12-21** (`feature/replacements`, 대체 운동)
   - 추가: `replacements` 앱. `ReplacementHistory`(user, workout_day `SET_NULL`, from_exercise, to_exercise, reason, pain_area, created_at), `ReplaceReason`(`NO_EQUIPMENT`/`PAIN`/`PREFERENCE`).

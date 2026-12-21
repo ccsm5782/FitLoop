@@ -1,10 +1,9 @@
 """출석과 연속 운동일(Streak). 운동 완료 API(workouts.services.complete_session)가 record_attendance를 부른다."""
 
-from datetime import timedelta
-
+from django.db.models import Min
 from django.utils import timezone
 
-from workouts.models import ExerciseLog, WorkoutSession
+from workouts.models import ExerciseLog, WorkoutDay, WorkoutPlan, WorkoutSession
 
 from .models import Attendance
 
@@ -29,26 +28,57 @@ def required_exercises_done(user, workout_day):
     return required <= done
 
 
+def planned_dates(user, today):
+    """오늘까지 운동하기로 한 날짜(오래된 순). 쉬는 날은 들어가지 않는다.
+
+    플랜을 다시 만들면 이전 플랜은 보관(ARCHIVED)되고 날짜가 새 플랜과 겹친다.
+    보관된 플랜의 날짜는 지금 플랜이 시작되기 전까지만 센다.
+    """
+    active_start = (
+        WorkoutPlan.objects.filter(user=user, status=WorkoutPlan.Status.ACTIVE)
+        .aggregate(start=Min("start_date"))["start"]
+    )
+    days = WorkoutDay.objects.filter(week__plan__user=user, scheduled_date__lte=today)
+    if active_start:
+        days = days.exclude(week__plan__status=WorkoutPlan.Status.ARCHIVED, scheduled_date__gte=active_start)
+    return sorted(set(days.values_list("scheduled_date", flat=True)))
+
+
+def _kept_dates(user, today):
+    """[(운동하기로 한 날, 지켰는지)]. 그날 출석했거나, 그날 계획을 나중에라도 해서 출석했으면 지킨 것이다."""
+    attendances = user.attendances.filter(date__lte=today)
+    attended_dates = set(attendances.values_list("date", flat=True))
+    attended_day_dates = set(
+        attendances.filter(workout_day__isnull=False).values_list("workout_day__scheduled_date", flat=True)
+    )
+    dates = planned_dates(user, today)
+    kept = [(day, day in attended_dates or day in attended_day_dates) for day in dates]
+    # 오늘 운동을 아직 안 했으면 끊긴 것이 아니라 아직 안 한 것이다
+    if kept and kept[-1] == (today, False):
+        kept.pop()
+    return kept
+
+
 def current_streak(user, today=None):
-    """오늘 출석했으면 오늘부터, 아니면 어제부터 거꾸로 이어진 날 수. 둘 다 아니면 0."""
+    """운동하기로 한 날을 최근부터 거꾸로 세어 연속으로 지킨 횟수. 쉬는 날은 건너뛴다 (S-11).
+
+    월·수·금 플랜을 모두 지켰으면 3일 연속이다. 운동하기로 한 날을 빠뜨리면 거기서 끊긴다.
+    """
     today = today or timezone.localdate()
-    dates = set(user.attendances.filter(date__lte=today).values_list("date", flat=True))
-    day = today if today in dates else today - timedelta(days=1)
     streak = 0
-    while day in dates:
+    for _, kept in reversed(_kept_dates(user, today)):
+        if not kept:
+            break
         streak += 1
-        day -= timedelta(days=1)
     return streak
 
 
-def best_streak(user):
-    """지금까지 가장 길게 이어진 연속 운동일 (대시보드용)."""
+def best_streak(user, today=None):
+    """지금까지 운동하기로 한 날을 가장 길게 연속으로 지킨 횟수 (대시보드용)."""
     best = run = 0
-    previous = None
-    for day in user.attendances.order_by("date").values_list("date", flat=True):
-        run = run + 1 if previous and day - previous == timedelta(days=1) else 1
+    for _, kept in _kept_dates(user, today or timezone.localdate()):
+        run = run + 1 if kept else 0
         best = max(best, run)
-        previous = day
     return best
 
 

@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "community",
     "attendance",
     "replacements",
+    "dashboard",
 ]
 
 MIDDLEWARE = [
