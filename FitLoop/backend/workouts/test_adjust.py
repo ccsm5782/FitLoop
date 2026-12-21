@@ -66,6 +66,8 @@ class AdjustRuleTests(AdjustTestCase):
             (100, 9, "REDUCE"), (59, 5, "REDUCE"), (60, 7, "KEEP"), (100, None, "KEEP"),
         ]:
             self.assertEqual(decide_intensity(completion_rate, rpe), expected, (completion_rate, rpe))
+        self.assertEqual(decide_intensity(100, 5, had_pain=True), "KEEP")
+        self.assertEqual(decide_intensity(100, 9, had_pain=True), "REDUCE")
 
     def test_sets_range(self):
         self.assertEqual(sets_range(40, "REDUCE"), (24, 39))
@@ -85,6 +87,13 @@ class AdjustRuleTests(AdjustTestCase):
         self.finish_today(rpe=5, weight=40)
         item = self.adjusted()["days"][0]["exercises"][0]
         self.assertEqual((item["target_weight"], item["target_sets"], item["target_reps_max"]), (41.0, 3, 12))
+
+    def test_easy_week_with_pain_keeps_weight(self):
+        self.finish_today(rpe=5, pain_occurred=True, pain_area="KNEE")
+        week = self.adjusted()
+        self.assertIn("비슷한 강도를 유지", week["adjustment_reason"])
+        weights = {item["target_weight"] for day in week["days"] for item in day["exercises"] if item["target_weight"]}
+        self.assertEqual({float(weight) for weight in weights}, {20.0})
 
     def test_easy_week_without_weight_increases_reps(self):
         self.finish_today(rpe=4, weight=0)
