@@ -289,6 +289,9 @@ class CommentEditTests(CommunityTestBase):
         self.detail = f"/api/community/comments/{self.comment.id}/"
 
     def test_author_edits_and_updated_at_changes(self):
+        # 만들자마자 고치면 Windows 시계 해상도 때문에 두 시각이 같을 수 있어, 작성 시각을 1분 앞으로 옮겨 둔다
+        earlier = timezone.now() - timedelta(minutes=1)
+        Comment.objects.filter(pk=self.comment.pk).update(created_at=earlier, updated_at=earlier)
         res = self.client.patch(self.detail, {"content": "고친 댓글"}, format="json")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data["content"], "고친 댓글")

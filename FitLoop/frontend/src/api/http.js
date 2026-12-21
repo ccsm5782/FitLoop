@@ -26,14 +26,14 @@ http.interceptors.response.use(
     const originalRequest = error.config
 
     const isUnauthorized = error.response?.status === 401
-    const isRefreshRequest = originalRequest?.url?.includes(
-      '/auth/token/refresh/',
-    )
+    // 로그인(/auth/token/)과 토큰 갱신(/auth/token/refresh/)의 401은 만료가 아니라 실패라서
+    // 새로고침하지 않고 화면에 돌려준다. 그래야 로그인 화면이 "비밀번호가 맞지 않습니다"를 보여 줄 수 있다.
+    const isTokenRequest = originalRequest?.url?.includes('/auth/token/')
 
     if (
       !isUnauthorized ||
       originalRequest?._retry ||
-      isRefreshRequest
+      isTokenRequest
     ) {
       return Promise.reject(error)
     }
