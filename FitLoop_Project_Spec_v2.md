@@ -518,6 +518,7 @@ erDiagram
 | GET | `/api/workouts/today/` | 오늘 계획 | 최성민 |
 | POST | `/api/workout-days/{id}/start/` | 세션 시작 | 최성민 |
 | POST | `/api/workout-days/{id}/replace/` | 운동 교체 | 김유민 |
+| GET | `/api/sessions/{id}/` | 세션과 기록 조회 (화면 새로고침용) | 최성민 |
 | POST | `/api/sessions/{id}/logs/` | 종목·세트 기록 | 최성민 |
 | POST | `/api/sessions/{id}/complete/` | 완료·피드백·출석 | 최성민 (출석 로직은 김유민) |
 | GET | `/api/workout-sessions/completed/?unposted=true` | 공유 가능한 완료 운동 | 최성민 |
@@ -791,7 +792,7 @@ GMS 호출은 `ai/client.py` 한 곳에서만 하고, 규격은 코드에 하드
 **12/11 실제 호출로 확인한 GMS 규격**
 - OpenAI Chat Completions 호환: `POST https://gms.ssafy.io/gmsapi/api.openai.com/v1/chat/completions`
 - 헤더: `Authorization: Bearer <GMS_API_KEY>`
-- 응답 확인 모델: gpt-4o-mini, gpt-4.1-mini, gpt-5-mini (기본값 gpt-4.1-mini, 이미지 분석도 동일 모델)
+- 응답 확인 모델(12/21): gpt-5.4-mini, gpt-4.1-mini, gpt-4.1, gpt-4o-mini, gpt-4o (기본값 gpt-5.4-mini, 이미지 분석도 동일 모델). gpt-5-mini는 서비스가 종료되어 404가 난다
 - JSON 모드(`response_format: json_object`)를 쓰려면 프롬프트에 "JSON"이라는 단어가 있어야 한다 (없으면 400)
 - `GET /models`는 지원하지 않는다 (500)
 - 오류 형식: GMS 자체 오류는 `{"message": "[GMS 에러] ..."}`, 모델 서버 오류는 `{"message": "[OpenAI 에러] ...", "error": {"error": {"message": ...}}}`
@@ -1150,8 +1151,8 @@ GMS_CHAT_PATH=/chat/completions
 GMS_API_KEY=
 GMS_API_KEY_HEADER=Authorization
 GMS_USE_BEARER=True
-GMS_MODEL=gpt-4.1-mini
-GMS_VISION_MODEL=gpt-4.1-mini
+GMS_MODEL=gpt-5.4-mini
+GMS_VISION_MODEL=gpt-5.4-mini
 GMS_TIMEOUT_SECONDS=30
 
 # Vue (FitLoop/frontend/.env)

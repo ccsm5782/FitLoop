@@ -1,0 +1,88 @@
+{
+  "id": 120,
+  "workout_day_id": 57,
+  "status": "IN_PROGRESS",
+  "started_at": "2026-12-16T18:30:00+09:00",
+  "ended_at": null,
+  "overall_rpe": null,
+  "total_volume_kg": 1800.0,
+  "workout_day": {
+    "id": 57,
+    "plan_id": 3,
+    "week_number": 1,
+    "scheduled_date": "2026-12-16",
+    "title": "하체 근력",
+    "estimated_minutes": 60,
+    "status": "IN_PROGRESS",
+    "session_id": 120,
+    "exercises": [
+      {
+        "id": 901,
+        "order": 1,
+        "exercise": {
+          "id": 64,
+          "name_en": "Barbell Squat",
+          "name_ko": "바벨 스쿼트",
+          "equipment": "barbell",
+          "primary_muscles": ["quadriceps"],
+          "image_urls": ["/static/exercises/Barbell_Squat/0.jpg", "/static/exercises/Barbell_Squat/1.jpg"]
+        },
+        "target_sets": 4,
+        "target_reps_min": 8,
+        "target_reps_max": 10,
+        "target_weight": 60.0,
+        "rest_seconds": 120,
+        "notes": "무릎이 발끝 방향과 같도록 유지",
+        "is_required": true,
+        "is_hold": false,
+        "replaced_from": null
+      },
+      {
+        "id": 906,
+        "order": 2,
+        "exercise": {
+          "id": 537,
+          "name_en": "Plank",
+          "name_ko": "플랭크",
+          "equipment": "body only",
+          "primary_muscles": ["abdominals"],
+          "image_urls": ["/static/exercises/Plank/0.jpg", "/static/exercises/Plank/1.jpg"]
+        },
+        "target_sets": 3,
+        "target_reps_min": 30,
+        "target_reps_max": 45,
+        "target_weight": null,
+        "rest_seconds": 45,
+        "notes": "허리가 처지지 않게",
+        "is_required": false,
+        "is_hold": true,
+        "replaced_from": null
+      }
+    ]
+  },
+  "exercise_logs": [
+    {
+      "id": 300,
+      "exercise": {
+        "id": 64,
+        "name_en": "Barbell Squat",
+        "name_ko": "바벨 스쿼트",
+        "equipment": "barbell",
+        "primary_muscles": ["quadriceps"],
+        "image_urls": ["/static/exercises/Barbell_Squat/0.jpg", "/static/exercises/Barbell_Squat/1.jpg"]
+      },
+      "satisfaction": 4,
+      "rpe": 8,
+      "pain_occurred": true,
+      "pain_area": "KNEE",
+      "completed_sets": 3,
+      "sets": [
+        {"set_number": 1, "weight_kg": 60.0, "reps": 10, "completed": true},
+        {"set_number": 2, "weight_kg": 60.0, "reps": 10, "completed": true},
+        {"set_number": 3, "weight_kg": 60.0, "reps": 10, "completed": true}
+      ],
+      "planned_exercise_id": 901,
+      "note": "마지막 세트에서 무릎이 불편했음"
+    }
+  ]
+}
