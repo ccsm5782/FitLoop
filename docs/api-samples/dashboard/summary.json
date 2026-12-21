@@ -1,0 +1,83 @@
+{
+  "period": {
+    "key": "30d",
+    "start": "2026-11-22",
+    "end": "2026-12-21"
+  },
+  "streak": {
+    "current": 1,
+    "best": 4
+  },
+  "this_week": {
+    "completed_sessions": 0,
+    "planned_days": 3
+  },
+  "completed_sessions": 5,
+  "completion_rate": 83,
+  "total_volume_kg": 24397,
+  "volume_trend": [
+    { "date": "2026-12-07", "volume_kg": 7660 },
+    { "date": "2026-12-09", "volume_kg": 2478 },
+    { "date": "2026-12-11", "volume_kg": 2982 },
+    { "date": "2026-12-14", "volume_kg": 8030 },
+    { "date": "2026-12-18", "volume_kg": 3247 }
+  ],
+  "one_rm": [
+    {
+      "exercise": { "id": 425, "name_en": "Leg Press", "name_ko": "레그 프레스" },
+      "best_kg": 129.5,
+      "trend": [
+        { "date": "2026-12-07", "one_rm_kg": 126 },
+        { "date": "2026-12-14", "one_rm_kg": 129.5 }
+      ]
+    },
+    {
+      "exercise": { "id": 66, "name_en": "Barbell Squat", "name_ko": "바벨 스쿼트" },
+      "best_kg": 70,
+      "trend": [
+        { "date": "2026-12-07", "one_rm_kg": 66.7 },
+        { "date": "2026-12-14", "one_rm_kg": 70 }
+      ]
+    }
+  ],
+  "muscle_volume": [
+    { "muscle": "quadriceps", "volume_kg": 10100 },
+    { "muscle": "calves", "volume_kg": 3465 },
+    { "muscle": "lats", "volume_kg": 3135 }
+  ],
+  "body_composition": {
+    "history": [
+      {
+        "measured_at": "2026-11-23",
+        "weight_kg": 73.4,
+        "skeletal_muscle_mass_kg": 32.8,
+        "body_fat_mass_kg": 14.6,
+        "body_fat_percentage": 19.9,
+        "bmi": 24
+      },
+      {
+        "measured_at": "2026-12-07",
+        "weight_kg": 72.6,
+        "skeletal_muscle_mass_kg": 33.2,
+        "body_fat_mass_kg": 13.7,
+        "body_fat_percentage": 18.9,
+        "bmi": 23.7
+      }
+    ],
+    "latest": {
+      "measured_at": "2026-12-07",
+      "weight_kg": 72.6,
+      "skeletal_muscle_mass_kg": 33.2,
+      "body_fat_mass_kg": 13.7,
+      "body_fat_percentage": 18.9,
+      "bmi": 23.7
+    },
+    "change": {
+      "weight_kg": -0.8,
+      "skeletal_muscle_mass_kg": 0.4,
+      "body_fat_mass_kg": -0.9,
+      "body_fat_percentage": -1,
+      "bmi": -0.3
+    }
+  }
+}

@@ -142,7 +142,7 @@ id와 숫자는 모두 예시다. 운동 id는 import한 데이터에 따라 PC�
 | `profile/profile.json` | `GET /api/profile/` | 루틴 생성 입력값 | D2 |
 | `exercises/list.json` | `GET /api/exercises/?search=` | 운동 검색 | D2 |
 | `exercises/detail.json` | `GET /api/exercises/{id}/` | 운동 사진 컴포넌트, 운동 상세 | D3 |
-| `exercises/alternatives.json` | `GET /api/exercises/{id}/alternatives/?reason=&pain_area=` | 대체 운동 모달 (상위 5개) | D4 |
+| `exercises/alternatives.json` | `GET /api/exercises/{id}/alternatives/?reason=&pain_area=&workout_day_id=` | 대체 운동 모달 (상위 5개). `workout_day_id`는 선택이고, 주면 그날 계획에 이미 있는 운동을 후보에서 뺀다 | D4 |
 | `workouts/replace.request.json`, `workouts/replace.json` | `POST /api/workout-days/{id}/replace/` | 교체 후 오늘의 운동 화면 갱신 | D4 |
 
 ### 최성민이 만들고 김유민이 쓰는 것
@@ -171,6 +171,7 @@ id와 숫자는 모두 예시다. 운동 id는 import한 데이터에 따라 PC�
 | `community/post.request.json`, `community/post.json` | `POST /api/community/posts/` (201), `GET`·`PATCH /api/community/posts/{id}/`. 수정은 제목, 본문, `show_set_details`만 가능 |
 | `community/like.json` | `PUT`·`DELETE /api/community/posts/{id}/like/` |
 | `community/comment.request.json`, `community/comments.json` | `GET /api/community/posts/{id}/comments/` (배열, 오래된 순). `POST`와 `PATCH /api/community/comments/{id}/`는 배열의 한 항목과 같은 모양 |
+| `dashboard/summary.json` | `GET /api/dashboard/summary/?period=7d\|30d\|90d` (기본 30d, 그 외 400). `completion_rate`는 계획이 없으면 null, `streak`은 쉬는 날을 뺀 횟수, `body_composition`의 `latest`는 기록이 없으면, `change`는 기록이 두 개보다 적으면 null. 샘플은 목록을 줄여 적었다 |
 
 ### 공통
 
