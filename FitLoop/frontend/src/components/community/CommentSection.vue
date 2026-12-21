@@ -19,6 +19,7 @@ const comments = ref([])
 const newContent = ref('')
 const editingId = ref(null)
 const editingContent = ref('')
+const savingEdit = ref(false)
 const loading = ref(false)
 const submitting = ref(false)
 const error = ref('')
@@ -50,18 +51,37 @@ async function submit() {
   }
 }
 
+// 저장할 때 created_at과 updated_at이 1초 넘게 다르면 수정한 댓글로 본다
+const isEdited = (comment) => new Date(comment.updated_at) - new Date(comment.created_at) > 1000
+
 function startEdit(comment) {
   editingId.value = comment.id
   editingContent.value = comment.content
+  error.value = ''
+}
+
+function cancelEdit() {
+  editingId.value = null
+  error.value = ''
 }
 
 async function saveEdit(comment) {
+  if (!editingContent.value.trim() || savingEdit.value) return
+  // 바뀐 게 없으면 요청하지 않고 닫는다
+  if (editingContent.value === comment.content) {
+    cancelEdit()
+    return
+  }
+  savingEdit.value = true
+  error.value = ''
   try {
     const { data } = await updateComment(comment.id, editingContent.value)
     Object.assign(comment, data)
     editingId.value = null
   } catch (e) {
     error.value = errorMessage(e, '댓글을 수정하지 못했습니다.')
+  } finally {
+    savingEdit.value = false
   }
 }
 
@@ -95,16 +115,16 @@ onMounted(load)
       <li v-for="comment in comments" :key="comment.id">
         <div class="meta">
           <strong>{{ comment.author.nickname }}</strong>
-          <span class="muted">{{ new Date(comment.created_at).toLocaleString('ko-KR') }}</span>
+          <span class="muted">{{ new Date(comment.created_at).toLocaleString('ko-KR') }}<template v-if="isEdited(comment)"> · 수정됨</template></span>
           <span v-if="comment.author.id === props.currentUserId && editingId !== comment.id" class="tools">
             <button type="button" class="link" @click="startEdit(comment)">수정</button>
             <button type="button" class="link" @click="remove(comment)">삭제</button>
           </span>
         </div>
-        <form v-if="editingId === comment.id" class="edit" @submit.prevent="saveEdit(comment)">
-          <textarea v-model="editingContent" maxlength="500" rows="2" />
-          <button :disabled="!editingContent.trim()">저장</button>
-          <button type="button" @click="editingId = null">취소</button>
+        <form v-if="editingId === comment.id" class="edit" @submit.prevent="saveEdit(comment)" @keydown.esc="cancelEdit">
+          <textarea v-model="editingContent" maxlength="500" rows="2" aria-label="댓글 수정" />
+          <button :disabled="!editingContent.trim() || savingEdit">{{ savingEdit ? '저장 중...' : '저장' }}</button>
+          <button type="button" :disabled="savingEdit" @click="cancelEdit">취소</button>
         </form>
         <p v-else class="content">{{ comment.content }}</p>
       </li>
