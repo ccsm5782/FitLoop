@@ -7,6 +7,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from exercises.models import Exercise
+from exercises.names_ko import apply_names_ko
 
 
 JSON_CANDIDATES = (
@@ -73,8 +74,12 @@ class Command(BaseCommand):
                         if self._copy_image(repository_root, relative_path, static_root):
                             copied += 1
 
+            # 원본 데이터에는 한글 이름이 없어서 exercises/names_ko.py에서 채운다
+            named = apply_names_ko(Exercise)
+
         self.stdout.write(self.style.SUCCESS(
-            f"완료: 전체={len(rows)}, 생성={created}, 수정={updated}, 건너뜀={skipped}, 이미지복사={copied}"
+            f"완료: 전체={len(rows)}, 생성={created}, 수정={updated}, 건너뜀={skipped}, "
+            f"이미지복사={copied}, 한글이름={named}"
         ))
 
     def _find_json(self, source):

@@ -24,7 +24,7 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 | 플랜, 오늘의 운동, 운동 수행·기록 화면 | 최성민 | 완료 |
 | 인바디 분석·확인·저장 | 최성민 | 완료 |
 | 다음 주 AI 조정 | 최성민 | 완료 |
-| 로그인, 운동 데이터·검색, 프로필 | 김유민 | 완료 (아래 요청 S-5 남음) |
+| 로그인, 운동 데이터·검색, 프로필 | 김유민 | 완료 |
 | 커뮤니티 | 김유민 | 완료 (후기·좋아요·댓글, 아래 Y-1 남음) |
 | 대체 운동, 출석·Streak | 김유민 | develop에 없음 |
 | 대시보드 | 김유민 | develop에 없음 |
@@ -45,7 +45,8 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
   - 12/21 완료. 들어가면 `GET /api/profile/`로 기존 값을 채운다. 프로필이 없으면(404) 기본값, 불러오기에 실패하면 저장을 막는다.
 - [x] **S-4. 로그아웃 버튼.** `authStore.logout()`은 있는데 화면에서 부르는 곳이 없다. 발표에서 두 계정을 오가려면 필요하다.
   - 12/21 완료. `App.vue` 헤더에 "닉네임님 · 로그아웃" 추가. 로그아웃하면 `/login`으로 이동한다.
-- [ ] **S-5. 한글 운동명.** `import_exercises`가 `name_ko`를 채우지 않아 모두 비어 있고, 화면에는 영어 이름이 나온다. 전체가 어려우면 자주 쓰는 운동만 채워도 된다. 목록은 `workouts/selectors.py`의 `COMMON_EXERCISES`(76개)를 쓰면 된다.
+- [x] **S-5. 한글 운동명.** `import_exercises`가 `name_ko`를 채우지 않아 모두 비어 있고, 화면에는 영어 이름이 나온다. 전체가 어려우면 자주 쓰는 운동만 채워도 된다. 목록은 `workouts/selectors.py`의 `COMMON_EXERCISES`(76개)를 쓰면 된다.
+  - 12/21 완료. `COMMON_EXERCISES` 76개를 모두 채웠다(`exercises/names_ko.py`). pull한 뒤 `migrate`만 하면 반영된다(아래 Y-3).
 
 ### 유민님 기능과 연결되는 곳
 
@@ -73,8 +74,14 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 
 - [ ] **Y-1. 운동 완료 화면에 "후기 쓰기" 링크.** `WorkoutSessionView.vue`의 완료 메시지(연속 운동 일수 표시) 근처에 `<RouterLink :to="`/community/new?session=${session.id}`">후기 쓰기</RouterLink>`를 넣어 주세요. 쿼리의 세션이 작성 화면에서 자동으로 선택된다.
 - [ ] **Y-2. 커뮤니티 샘플 JSON.** 응답 형식은 아래 작업 기록에 적었다. `docs/api-samples/community/`에 넣어 주세요(샘플은 최성민 관리 규칙).
+- [ ] **Y-3. pull한 뒤 마이그레이션 실행.** `exercises 0002_fill_names_ko`가 이미 import한 운동 데이터에 한글 이름 76개를 채운다. `FitLoop/backend`에서 `python manage.py migrate`를 실행한다.
 
 ### 작업 기록
+
+- **2026-12-21** (`feature/community`, 한글 운동명)
+  - `exercises/names_ko.py`에 `COMMON_EXERCISES` 76개의 한글 이름(`external_id` 기준)을 넣었다. 테스트가 `COMMON_EXERCISES`를 모두 덮는지 확인하므로, 목록에 운동을 추가하면 여기에도 이름을 넣어야 한다.
+  - 반영 경로는 세 가지다. 데이터 마이그레이션 `0002_fill_names_ko`(기존 DB), `import_exercises`(새로 import할 때 자동), `python manage.py apply_names_ko`(이름을 고친 뒤 다시 반영할 때).
+  - 테스트 129개 통과.
 
 - **2026-12-21** (`feature/community`, 프로필 불러오기)
   - `OnboardingView.vue`: 기존 프로필 값을 불러와 채우고 제목을 "운동 프로필 수정"으로 바꾼다. 이미 동의한 사용자는 면책 체크 대신 동의 날짜를 보여 준다.
