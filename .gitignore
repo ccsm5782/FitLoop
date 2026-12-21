@@ -3,6 +3,10 @@
 # =========================
 lecture/
 
+# 운동 db파일
+FitLoop/backend/static/exercises/
+free-exercise-db/
+
 # 개인 작업 노트 (업로드 제외)
 PROJECT_NOTES.md
 
