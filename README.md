@@ -67,16 +67,17 @@ SSAFY 1학기 관통 프로젝트 · 최성민, 김유민 · 2026-12-11 ~ 2026-1
 | 기능 | 내용 | 담당 | 상태 |
 | --- | --- | --- | --- |
 | 회원·프로필 | JWT 로그인, 신체 정보·목표·일정·통증 부위 입력 | 김유민 | 완료 |
-| 운동 정보 | 운동 897개와 자세 사진, 검색·상세 | 김유민 | 완료 |
+| 운동 정보 | 운동 897개와 자세 사진, 검색·상세, 자주 쓰는 76개 한글 이름 | 김유민 | 완료 |
 | **AI 루틴 추천** | 프로필에 맞는 4주 루틴 생성 | 최성민 | 완료 |
 | 운동 기록 | 세트별 중량·횟수, 만족도, 체감 강도(RPE), 통증 기록 | 최성민 | 완료 |
 | **AI 다음 주 조정** | 이번 주 기록을 반영해 다음 주 루틴 수정 | 최성민 | 완료 |
 | **AI 인바디 분석** | 인바디 이미지에서 체성분 수치 추출, 확인 후 저장 | 최성민 | 완료 |
-| 대체 운동, 출석 | 기구가 없거나 아플 때 다른 운동 추천, 연속 운동일 | 김유민 | 개발 중 |
-| 커뮤니티 | 완료한 운동 후기 공유, 좋아요, 댓글 | 김유민 | 완료 |
-| 대시보드 | 볼륨, 예상 1RM, 완료율, 체성분 변화 차트 | 김유민 | 개발 중 |
+| 대체 운동 | 기구가 없거나 아프거나 다른 운동을 하고 싶을 때 비슷한 운동 5개 추천, 교체 | 김유민 | 완료 |
+| 출석 | 운동을 완료하면 자동 출석, 계획한 날 기준 연속 운동 | 김유민 | 완료 |
+| 커뮤니티 | 완료한 운동 후기 공유, 좋아요, 댓글 작성·수정, 20개씩 나눠 보기 | 김유민 | 완료 |
+| 대시보드 | 오늘의 운동, 연속 운동, 완료율, 볼륨, 예상 1RM, 부위별 볼륨, 체성분 변화 차트 | 김유민 | 완료 |
 
-**기술:** Django 5.2, Django REST Framework, Simple JWT, SQLite / Vue 3, Vite, Pinia, Vue Router, Axios / SSAFY GMS (`gpt-5.4-mini`)
+**기술:** Django 5.2, Django REST Framework, Simple JWT, SQLite / Vue 3, Vite, Pinia, Vue Router, Axios, Chart.js / SSAFY GMS (`gpt-5.4-mini`)
 
 ## 실행 방법
 
@@ -144,13 +145,13 @@ python manage.py seed_demo --password "원하는 비밀번호" --reset   # 지�
 
 1. **플랜:** 3주차가 먼저 열립니다. 2주차에서 빠진 날은 "미완료"로 보입니다.
 2. **오늘의 운동:** 자세 사진을 보고 운동을 시작합니다.
-3. **기록:** 종목마다 중량, 횟수, 만족도, RPE를 저장하고 운동을 완료합니다.
-4. **후기:** 완료 화면에서 "후기 쓰기"를 눌러 게시합니다. 로그아웃하고 `demo_jisu`로 로그인하면 좋아요와 댓글을 남길 수 있습니다.
-5. **다음 주 조정:** 다시 `demo_minsu`로 로그인해 플랜 화면에서 "4주차 조정하기"를 누르면 바뀐 계획과 이유가 나옵니다.
-6. **인바디:** [예시 이미지](docs/demo/inbody_sample.png)를 올려 수치를 확인하고 저장하면 이전 기록과 비교됩니다. 직접 만든 이미지이며 실제 측정 결과가 아닙니다.
-7. **새 루틴:** 플랜 화면에서 "새로 만들기"를 누르면 AI가 4주 루틴을 다시 만듭니다.
-
-<!-- 김유민: 대체 운동(2번과 3번 사이), 대시보드 순서를 추가 -->
+3. **대체 운동:** 운동 화면에서 종목의 "대체 운동"을 누르고 이유를 고르면 비슷한 운동 5개가 나옵니다. "통증"을 고르면 그 부위에 부담이 되는 운동은 빠지고, 통증이 계속되면 운동을 멈추라는 안내가 나옵니다. 하나를 고르면 그 종목이 바뀝니다.
+4. **기록:** 종목마다 중량, 횟수, 만족도, RPE를 저장하고 운동을 완료합니다. 필수 종목을 모두 하면 자동으로 출석하고 연속 운동 횟수가 나옵니다.
+5. **후기:** 완료 화면에서 "후기 쓰기"를 눌러 게시합니다. 로그아웃하고 `demo_jisu`로 로그인하면 좋아요와 댓글을 남길 수 있습니다.
+6. **다음 주 조정:** 다시 `demo_minsu`로 로그인해 플랜 화면에서 "4주차 조정하기"를 누르면 바뀐 계획과 이유가 나옵니다.
+7. **인바디:** [예시 이미지](docs/demo/inbody_sample.png)를 올려 수치를 확인하고 저장하면 이전 기록과 비교됩니다. 직접 만든 이미지이며 실제 측정 결과가 아닙니다.
+8. **대시보드:** 홈(`/`)에서 오늘의 운동, 연속 운동, 완료율, 볼륨, 예상 1RM, 체성분 변화를 봅니다. 위에서 완료한 운동과 저장한 체성분이 바로 반영됩니다. 위쪽 버튼으로 7일, 30일, 90일을 바꿀 수 있습니다.
+9. **새 루틴:** 플랜 화면에서 "새로 만들기"를 누르면 AI가 4주 루틴을 다시 만듭니다. 새 플랜을 만들면 대시보드의 완료율과 연속 운동은 새 플랜의 계획 기준으로 바뀌니 마지막에 합니다.
 
 ## AI 활용
 
@@ -222,7 +223,59 @@ flowchart LR
 4. 값이 일반적인 범위를 벗어나거나 체중·체지방량·체지방률이 서로 맞지 않으면 확인 안내를 붙입니다.
 5. 사용자가 확인한 값만 저장합니다. 이미지 없이 직접 입력할 수도 있습니다.
 
-<!-- 김유민: 대체 운동, 출석·연속 운동일, 커뮤니티, 대시보드를 위와 같은 형식(### 기능 이름 (김유민))으로 추가 -->
+### 대체 운동 (김유민)
+
+운동 중에 종목을 바꿀 때 AI를 부르지 않고 Django가 점수로 바로 고릅니다. 기다리는 시간이 없고, 같은 조건이면 항상 같은 결과가 나옵니다. ([replacements/services.py](FitLoop/backend/replacements/services.py))
+
+- **이유:** 기구가 없음, 통증, 다른 운동을 하고 싶음 중에서 고릅니다.
+- **후보 고르기:** 주동근이 하나도 겹치지 않는 운동은 뺍니다. 프로필의 운동 수준과 장소(헬스장·집)에 맞는 기구만 쓰고, "기구가 없음"이면 같은 기구를 쓰는 운동도 뺍니다. 프로필의 통증 부위와 방금 고른 부위에 부담이 되는 동작은 AI 루틴 추천과 같은 규칙으로 뺍니다.
+- **점수:** 아래 점수가 높은 5개를 보여 줍니다. 점수가 같으면 자주 쓰는 운동, 사진이 있는 운동을 먼저 보여 줍니다.
+
+| 기준 | 점수 |
+| --- | --- |
+| 주동근이 겹침 | 겹치는 근육마다 5 |
+| 보조근이 겹침 | 겹치는 근육마다 2 |
+| 같은 종류(근력, 파워리프팅 등) | 2 |
+| 같은 동작 방식(복합·단일 관절) | 1 |
+| 내 선호 | 평균 만족도 3점 기준 -3 ~ +2, 자주 바꿔서 뺀 운동은 최대 -2 |
+
+- **교체:** 계획 종목의 번호와 순서는 그대로 두고 운동만 바꿉니다. 처음 계획한 운동을 `replaced_from`에 남겨서 여러 번 바꿔도 원래 운동을 기억하고, 원래 운동으로 돌아오면 교체 표시를 지웁니다. 이미 완료한 날, 지금과 같은 운동, 그날 계획에 이미 있는 운동으로는 바꿀 수 없습니다.
+- **기록:** 바꾼 이유와 통증 부위를 `ReplacementHistory`에 남기고, 뺀 운동과 넣은 운동의 횟수를 `ExercisePreference`에 더합니다. 자주 뺀 운동은 다음 추천에서 점수가 낮아집니다.
+
+### 출석·연속 운동 (김유민)
+
+- **출석:** 그날 계획한 필수 종목을 모두 1세트 이상 완료하고 운동을 마치면 자동으로 출석합니다. 운동 완료 API가 출석 함수를 부르므로 따로 누를 버튼이 없습니다. 날짜는 운동을 완료한 한국 날짜이고, 하루에 한 번만 기록됩니다. ([attendance/services.py](FitLoop/backend/attendance/services.py))
+- **연속 운동:** 달력 날짜가 아니라 플랜에서 운동하기로 한 날을 셉니다. 달력으로 세면 월·수·금에 운동하는 사람은 계획을 모두 지켜도 항상 1일이라서 바꿨습니다.
+  - 쉬는 날은 건너뛰고, 운동하기로 한 날을 빠뜨렸을 때만 끊깁니다.
+  - 오늘 운동을 아직 안 했으면 끊지 않습니다.
+  - 계획한 날의 운동을 다음 날 해도 그날을 지킨 것으로 칩니다.
+  - 새 플랜을 만들면 보관된 이전 플랜의 남은 날은 세지 않습니다.
+- 운동 완료 화면에 지금 연속 횟수를, 대시보드에 지금과 최고 기록을 보여 줍니다.
+
+### 커뮤니티 (김유민)
+
+- **후기:** 본인이 완료한 운동만 후기로 올릴 수 있고, 운동 하나에 후기는 하나입니다. 게시할 때 운동 기록을 `routine_snapshot`(JSON)으로 복사해 두어서, 나중에 운동 기록이 지워져도 후기는 그대로 남습니다.
+- **공개 범위:** 종목, 완료 세트 수, 총 볼륨은 항상 공개합니다. 세트별 중량과 횟수는 작성자가 체크했을 때만 공개합니다. 플랭크처럼 버티는 운동은 "45초"처럼 시간으로 보여 줍니다.
+- **좋아요:** 한 사람이 한 게시물에 한 번만 누를 수 있고(DB 제약), 다시 누르면 취소됩니다.
+- **댓글:** 500자까지 쓰고, 작성자만 수정·삭제합니다. 수정한 댓글에는 "수정됨"이 붙습니다.
+- **목록:** 최신순 20개씩 보여 주고 "더 보기"로 다음 쪽을 붙입니다. 그사이 새 글이 올라와 이미 본 글이 다시 와도 한 번만 보여 줍니다. "전체"와 "내 후기" 탭이 있습니다.
+
+### 대시보드 (김유민)
+
+`GET /api/dashboard/summary/?period=7d|30d|90d` 한 번으로 화면의 숫자를 모두 받습니다. 운동 기록은 완료한 세트만 셉니다. ([dashboard/services.py](FitLoop/backend/dashboard/services.py))
+
+| 항목 | 계산 |
+| --- | --- |
+| 오늘의 운동 | 오늘 할 운동, 쉬는 날, 플랜 없음을 구분해서 보여 줌 |
+| 연속 운동 | 위 출석 규칙. 지금 기록과 최고 기록 |
+| 완료율 | 기간 안의 운동일에서 필수 종목을 완료한 비율. 오늘 아직 안 한 운동은 뺌 |
+| 볼륨 | 세트마다 중량 × 횟수를 더해 날짜별 막대로 보여 줌 |
+| 예상 1RM | Epley 공식 `중량 × (1 + 횟수 / 30)`. 기록한 날이 많은 3종목. 버티는 운동은 뺌 |
+| 부위별 볼륨 | 세트 볼륨을 주동근 수로 나눠 근육마다 더함 |
+| 체성분 | 체중, 골격근량, 체지방률과 이전 측정 대비 증감 |
+
+- 차트는 Chart.js로 그립니다. 단위가 다른 체성분은 한 차트에 겹치지 않고 작은 차트 3개로 나눴습니다.
+- 차트마다 "표로 보기"가 있어서 색을 구분하기 어려워도 숫자를 확인할 수 있습니다.
 
 ### 테스트
 
@@ -233,8 +286,13 @@ AI 응답은 가짜로 바꿔서 실행하므로 네트워크와 GMS 키가 필�
 | `ai` | 22개 | GMS 요청 형식, 시간 초과와 재시도, 잘못된 JSON, 키가 오류 메시지에 남지 않는지 |
 | `workouts` | 65개 | 후보 고르기, 루틴 검증과 저장, 운동 기록, 다음 주 조정, 데모 데이터 |
 | `bodymetrics` | 10개 | 이미지 검사, 실패해도 임시 이미지가 지워지는지, 이상한 값 처리 |
-| `community` | 22개 | 완료한 본인 운동만 공유되는지, 좋아요 중복, 작성자만 수정·삭제 |
-| `accounts`, `profiles`, `exercises` | 18개 | 가입·로그인, 프로필, 운동 데이터 |
+| `community` | 31개 | 완료한 본인 운동만 공유되는지, 좋아요 중복, 작성자만 수정·삭제, 20개씩 나누기, 댓글 수정 |
+| `replacements` | 13개 | 주동근·기구·통증 조건, 선호 점수, 교체 후 원래 운동 기억, 완료한 날과 중복 운동 거절 |
+| `attendance` | 12개 | 필수 종목을 다 해야 출석, 하루 한 번, 쉬는 날 건너뛰기, 다음 날 운동, 새 플랜 |
+| `dashboard` | 8개 | 기간별 합계, 예상 1RM, 버티는 운동 제외, 다른 사용자 기록 제외, 데모 데이터 |
+| `accounts`, `profiles`, `exercises` | 18개 | 가입·로그인, 프로필, 운동 데이터, 한글 이름 |
+
+모두 179개입니다.
 
 ## 해결한 문제
 
@@ -250,10 +308,10 @@ AI 응답은 가짜로 바꿔서 실행하므로 네트워크와 GMS 키가 필�
 | 운동 이름이 모두 영어로 나옴 | 데이터셋에 한글 이름이 없고, 운동 번호는 PC마다 다름 | 데이터의 고유 이름(`external_id`) 기준으로 자주 쓰는 운동 76개에 한글 이름을 붙이고, `migrate`만 하면 반영되게 함 |
 | 프로필을 다시 저장하면 기존 값이 기본값으로 덮어써짐 | 화면이 저장된 프로필을 불러오지 않음 | 기존 값을 채우고, 불러오기에 실패하면 저장을 막음 |
 | 후기에서 플랭크가 "0kg × 45"로 보임 | 버티는 운동도 "중량 × 횟수"로 표시 | 후기 기록에 `is_hold`를 넣어 "45초"로 표시 |
+| 월·수·금 데모 계정이 계획을 다 지켜도 "1일 연속" | 연속 운동을 달력 날짜로 셈 | 플랜에서 운동하기로 한 날만 세고 쉬는 날은 건너뜀 |
+| 대시보드에서 쉬는 날과 플랜이 없는 사용자가 똑같이 보임 | 오늘의 운동 API가 두 경우 모두 빈 값을 줌 | 현재 플랜을 함께 조회해 "쉬는 날"과 "플랜 만들기 안내"를 나눔 |
 
 김유민이 맡은 문제의 원인, 시도한 방법, 시험 결과는 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)에 자세히 적었다.
-
-<!-- 김유민: 대체 운동, 출석, 대시보드에서 해결한 문제를 표에 추가 -->
 
 ## 화면과 API
 
@@ -265,8 +323,10 @@ AI 응답은 가짜로 바꿔서 실행하므로 네트워크와 GMS 키가 필�
 | 4주 플랜 | `/plans` |
 | 오늘의 운동, 운동 수행 | `/workout/today`, `/workout/sessions/:id` |
 | 체성분 기록, 이미지 올리기, 확인 | `/body-compositions`, `/body-compositions/upload`, `/body-compositions/confirm` |
+| 대시보드 (홈) | `/` (`/dashboard`도 같은 화면) |
+| 커뮤니티 목록, 작성, 상세, 수정 | `/community`, `/community/new`, `/community/:id`, `/community/:id/edit` |
 
-<!-- 김유민: 새 화면은 위 표에, 새 API는 아래 표에 추가 -->
+대체 운동은 따로 화면이 없고 운동 수행 화면에서 창으로 엽니다.
 
 | Method | API | 설명 |
 | --- | --- | --- |
@@ -284,6 +344,16 @@ AI 응답은 가짜로 바꿔서 실행하므로 네트워크와 GMS 키가 필�
 | GET | `/api/workout-sessions/completed/` | 완료한 운동 목록 |
 | POST | `/api/body-compositions/extract/` | 인바디 이미지 분석 (저장하지 않음) |
 | GET, POST | `/api/body-compositions/` | 체성분 목록, 저장 |
+| GET | `/api/exercises/{id}/alternatives/` | 대체 운동 후보 5개 (`reason`, `pain_area`, `workout_day_id`) |
+| POST | `/api/workout-days/{id}/replace/` | 운동 교체 |
+| GET | `/api/dashboard/summary/` | 대시보드 숫자 (`period=7d`, `30d`, `90d`) |
+| GET, POST | `/api/community/posts/` | 후기 목록(20개씩, `mine=true`면 내 후기), 작성 |
+| GET, PATCH, DELETE | `/api/community/posts/{id}/` | 후기 상세, 수정, 삭제 |
+| POST, DELETE | `/api/community/posts/{id}/like/` | 좋아요, 취소 |
+| GET, POST | `/api/community/posts/{id}/comments/` | 댓글 목록, 작성 |
+| PATCH, DELETE | `/api/community/comments/{id}/` | 댓글 수정, 삭제 |
+
+출석은 따로 API가 없습니다. 운동 완료(`/api/sessions/{id}/complete/`) 응답에 출석 결과와 연속 운동 횟수가 들어 있습니다.
 
 가입과 토큰 API를 뺀 모든 API는 로그인이 필요하고, 다른 사용자의 기록은 조회할 수 없습니다. 요청과 응답 예시는 [docs/api-samples](docs/api-samples)에 있습니다.
 
@@ -305,18 +375,32 @@ erDiagram
     User ||--o{ ExercisePreference : "선호도"
     Exercise ||--o{ ExercisePreference : "평가"
     User ||--o{ BodyComposition : "체성분"
+    User ||--o{ Attendance : "출석"
+    WorkoutDay |o--o{ Attendance : "지킨 계획"
+    User ||--o{ ReplacementHistory : "교체"
+    WorkoutDay |o--o{ ReplacementHistory : "교체한 날"
+    Exercise ||--o{ ReplacementHistory : "뺀 운동, 넣은 운동"
+    User ||--o{ CommunityPost : "후기"
+    WorkoutSession |o--o| CommunityPost : "공유"
+    User ||--o{ PostLike : "좋아요"
+    CommunityPost ||--o{ PostLike : "받은 좋아요"
+    User ||--o{ Comment : "댓글"
+    CommunityPost ||--o{ Comment : "달린 댓글"
 ```
 
-<!-- 김유민: CommunityPost, PostLike, Comment, Attendance, ReplacementHistory를 위 그림과 아래 M:N 설명에 추가 -->
+`WorkoutDay`와 `Exercise`는 `PlannedExercise`로, `User`와 `Exercise`는 `ExercisePreference`로, `User`와 `CommunityPost`는 `PostLike`(좋아요)와 `Comment`(댓글)로 연결되는 M:N 관계입니다.
 
-`WorkoutDay`와 `Exercise`는 `PlannedExercise`로, `User`와 `Exercise`는 `ExercisePreference`로 연결되는 M:N 관계입니다.
+- `Attendance`는 사용자와 날짜로 unique라서 하루에 한 번만 기록됩니다.
+- `CommunityPost`와 `WorkoutSession`은 1:1이라 운동 하나에 후기 하나입니다. 운동 기록이 지워져도 후기는 남도록 `SET_NULL`로 연결하고, 내용은 `routine_snapshot`에 복사해 둡니다.
+- `ReplacementHistory`는 운동 두 개(뺀 운동, 넣은 운동)를 가리킵니다. `PlannedExercise.replaced_from`에는 처음 계획한 운동이 남습니다.
 
 ## 협업 방식
 
 사용자 흐름을 기준으로 기능을 나누고, 각자 맡은 기능의 Django API와 Vue 화면을 함께 만들었습니다.
 
 ```text
-FitLoop/backend/    Django  accounts, profiles, exercises (김유민) / ai, workouts, bodymetrics (최성민)
+FitLoop/backend/    Django  김유민: accounts, profiles, exercises, community, attendance, replacements, dashboard
+                            최성민: ai, workouts, bodymetrics
 FitLoop/frontend/   Vue 3   src/views, src/components, src/api, src/stores
 docs/               협업 규칙, API 응답 예시, 작업 공유 문서
 pjt_12/             12회차 수업 템플릿
@@ -333,8 +417,13 @@ pjt_12/             12회차 수업 템플릿
 | `feature/exercise-profile` | 운동 데이터, 프로필 |
 | `feature/workouts-models` | 운동 플랜·기록 모델 |
 | `feature/ai-routine` | AI 루틴, 운동 기록, 인바디 |
-| `feature/demo-readme`, `feature/readme-detail` | 데모 데이터, README |
-| `feature/community` | 커뮤니티 |
+| `feature/demo-readme`, `feature/readme-detail`, `feature/readme` | 데모 데이터, README |
+| `feature/community`, `feature/community-should`, `feature/community-fixes` | 커뮤니티, 댓글 수정·목록 나누기, 화면 수정 |
+| `feature/attendance`, `feature/attendance-demo` | 출석·연속 운동, 데모 출석 기록 |
+| `feature/replacements` | 대체 운동 |
+| `feature/dashboard` | 대시보드 |
+| `feature/pain-intensity` | 통증이 있던 주에는 다음 주 강도를 올리지 않음 |
+| `feature/docs-troubleshooting` | 트러블슈팅 기록 |
 
 **커밋:** `타입: 한글 요약` 형식으로, 기능 하나가 동작하는 단위로 남깁니다. 타입은 `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `style`을 씁니다.
 
