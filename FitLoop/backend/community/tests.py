@@ -232,3 +232,83 @@ class CommentTests(CommunityTestBase):
         res = self.client.patch(detail, {"content": "수정한 댓글"}, format="json")
         self.assertEqual(res.data["content"], "수정한 댓글")
         self.assertEqual(self.client.delete(detail).status_code, 204)
+
+
+class PaginationTests(CommunityTestBase):
+    """(Should) 게시물 목록은 20개씩 나뉘고, 페이지마다 is_liked가 보는 사람 기준으로 맞아야 한다."""
+
+    def setUp(self):
+        super().setUp()
+        # 오래된 글부터 만든다 → 목록에서는 마지막에 만든 글이 맨 위
+        self.posts = [
+            CommunityPost.objects.create(author=self.other, title=f"후기 {n}", content="완료")
+            for n in range(23)
+        ]
+        self.oldest, self.newest = self.posts[0], self.posts[-1]
+        PostLike.objects.create(user=self.me, post=self.oldest)  # 2쪽에 있는 글
+        PostLike.objects.create(user=self.other, post=self.newest)  # 1쪽, 남이 누른 좋아요
+
+    def test_pages_split_by_20(self):
+        first = self.client.get(POSTS).data
+        self.assertEqual((first["count"], len(first["results"])), (23, 20))
+        self.assertIsNone(first["previous"])
+        self.assertIn("page=2", first["next"])
+        second = self.client.get(POSTS, {"page": 2}).data
+        self.assertEqual(len(second["results"]), 3)
+        self.assertIsNone(second["next"])
+        # 두 쪽을 합치면 빠짐도 겹침도 없다
+        ids = [item["id"] for item in first["results"] + second["results"]]
+        self.assertEqual(ids, [post.id for post in reversed(self.posts)])
+
+    def test_is_liked_is_per_viewer_on_every_page(self):
+        first = self.client.get(POSTS).data["results"]
+        second = self.client.get(POSTS, {"page": 2}).data["results"]
+        newest = next(item for item in first if item["id"] == self.newest.id)
+        oldest = next(item for item in second if item["id"] == self.oldest.id)
+        self.assertEqual((newest["is_liked"], newest["like_count"]), (False, 1))
+        self.assertEqual((oldest["is_liked"], oldest["like_count"]), (True, 1))
+        self.client.force_authenticate(self.other)
+        first = self.client.get(POSTS).data["results"]
+        self.assertTrue(next(item for item in first if item["id"] == self.newest.id)["is_liked"])
+
+    def test_page_out_of_range_is_404(self):
+        self.assertEqual(self.client.get(POSTS, {"page": 3}).status_code, 404)
+
+    def test_mine_filter_paginates_too(self):
+        res = self.client.get(POSTS, {"mine": "true"}).data
+        self.assertEqual((res["count"], res["results"]), (0, []))
+
+
+class CommentEditTests(CommunityTestBase):
+    """(Should) 댓글 수정."""
+
+    def setUp(self):
+        super().setUp()
+        post_id = self.create_post().data["id"]
+        self.comment = Comment.objects.create(post_id=post_id, author=self.me, content="처음 댓글")
+        self.detail = f"/api/community/comments/{self.comment.id}/"
+
+    def test_author_edits_and_updated_at_changes(self):
+        res = self.client.patch(self.detail, {"content": "고친 댓글"}, format="json")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data["content"], "고친 댓글")
+        self.assertGreater(res.data["updated_at"], res.data["created_at"])
+
+    def test_other_user_cannot_edit(self):
+        self.client.force_authenticate(self.other)
+        self.assertEqual(self.client.patch(self.detail, {"content": "남이 고침"}, format="json").status_code, 403)
+        self.comment.refresh_from_db()
+        self.assertEqual(self.comment.content, "처음 댓글")
+
+    def test_blank_or_too_long_rejected(self):
+        self.assertEqual(self.client.patch(self.detail, {"content": "  "}, format="json").status_code, 400)
+        self.assertEqual(self.client.patch(self.detail, {"content": "가" * 501}, format="json").status_code, 400)
+
+    def test_cannot_move_comment_to_other_post(self):
+        other_post = CommunityPost.objects.create(author=self.other, title="다른 글", content="x")
+        self.client.patch(self.detail, {"content": "고침", "post_id": other_post.id}, format="json")
+        self.comment.refresh_from_db()
+        self.assertNotEqual(self.comment.post_id, other_post.id)
+
+    def test_put_not_allowed(self):
+        self.assertEqual(self.client.put(self.detail, {"content": "x"}, format="json").status_code, 405)
