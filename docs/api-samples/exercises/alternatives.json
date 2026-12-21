@@ -49,7 +49,7 @@
       "id": 95,
       "name_en": "Bodyweight Squat",
       "name_ko": "맨몸 스쿼트",
-      "equipment": "body_only",
+      "equipment": "body only",
       "primary_muscles": ["quadriceps"],
       "image_urls": ["/static/exercises/Bodyweight_Squat/0.jpg", "/static/exercises/Bodyweight_Squat/1.jpg"]
     }

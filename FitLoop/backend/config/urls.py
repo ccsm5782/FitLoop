@@ -23,6 +23,8 @@ urlpatterns = [
     path("api/auth/", include("accounts.urls")),
     path("api/profile/", include("profiles.urls")),
     path("api/exercises/", include("exercises.urls")),
+    path("api/", include("workouts.urls")),
+    path("api/body-compositions/", include("bodymetrics.urls")),
     path("api/community/", include("community.urls")),
 ]
 

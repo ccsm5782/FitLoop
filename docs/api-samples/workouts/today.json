@@ -27,6 +27,7 @@
         "rest_seconds": 120,
         "notes": "무릎이 발끝 방향과 같도록 유지",
         "is_required": true,
+        "is_hold": false,
         "replaced_from": null
       },
       {
@@ -47,6 +48,7 @@
         "rest_seconds": 90,
         "notes": "",
         "is_required": true,
+        "is_hold": false,
         "replaced_from": null
       },
       {
@@ -67,6 +69,7 @@
         "rest_seconds": 90,
         "notes": "",
         "is_required": true,
+        "is_hold": false,
         "replaced_from": null
       },
       {
@@ -87,6 +90,7 @@
         "rest_seconds": 60,
         "notes": "",
         "is_required": false,
+        "is_hold": false,
         "replaced_from": null
       },
       {
@@ -107,6 +111,7 @@
         "rest_seconds": 45,
         "notes": "",
         "is_required": false,
+        "is_hold": false,
         "replaced_from": null
       }
     ]

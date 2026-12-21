@@ -1,0 +1,23 @@
+{
+  "id": 300,
+  "exercise": {
+    "id": 64,
+    "name_en": "Barbell Squat",
+    "name_ko": "바벨 스쿼트",
+    "equipment": "barbell",
+    "primary_muscles": ["quadriceps"],
+    "image_urls": ["/static/exercises/Barbell_Squat/0.jpg", "/static/exercises/Barbell_Squat/1.jpg"]
+  },
+  "satisfaction": 4,
+  "rpe": 8,
+  "pain_occurred": true,
+  "pain_area": "KNEE",
+  "completed_sets": 3,
+  "sets": [
+    {"set_number": 1, "weight_kg": 60.0, "reps": 10, "completed": true},
+    {"set_number": 2, "weight_kg": 60.0, "reps": 10, "completed": true},
+    {"set_number": 3, "weight_kg": 60.0, "reps": 10, "completed": true}
+  ],
+  "planned_exercise_id": 901,
+  "note": "마지막 세트에서 무릎이 불편했음"
+}

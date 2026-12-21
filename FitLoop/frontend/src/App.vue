@@ -12,7 +12,7 @@ if (authStore.isAuthenticated) {
 
 <template>
   <header>
-    <RouterLink to="/">홈</RouterLink> | <RouterLink to="/onboarding">프로필</RouterLink> | <RouterLink to="/exercises">운동</RouterLink> | <RouterLink to="/community">커뮤니티</RouterLink>
+    <RouterLink to="/">홈</RouterLink> | <RouterLink to="/onboarding">프로필</RouterLink> | <RouterLink to="/exercises">운동</RouterLink> | <RouterLink to="/plans">플랜</RouterLink> | <RouterLink to="/workout/today">오늘의 운동</RouterLink> | <RouterLink to="/body-compositions">인바디</RouterLink> | <RouterLink to="/community">커뮤니티</RouterLink>
     |
     <RouterLink to="/login">로그인</RouterLink>
     |

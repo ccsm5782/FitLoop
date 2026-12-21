@@ -16,6 +16,7 @@
   "rest_seconds": 120,
   "notes": "무릎이 발끝 방향과 같도록 유지",
   "is_required": true,
+  "is_hold": false,
   "replaced_from": {
     "exercise_id": 64,
     "name_en": "Barbell Squat",

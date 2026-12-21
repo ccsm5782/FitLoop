@@ -1,0 +1,116 @@
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { completeSession, getSession } from '@/api/workouts'
+import ExerciseLogCard from '@/components/workout/ExerciseLogCard.vue'
+import { PAIN_AREAS, errorMessage, exerciseName } from '@/utils/labels'
+
+const route = useRoute()
+const session = ref(null)
+const attendance = ref(null)
+const loading = ref(true)
+const completing = ref(false)
+const loadError = ref('')
+const error = ref('')
+const form = reactive({ overall_rpe: null, pain_occurred: false, pain_area: null, feedback_note: '' })
+
+const finished = computed(() => session.value?.status === 'COMPLETED')
+const exercises = computed(() => session.value?.workout_day.exercises ?? [])
+// 운동을 교체해도 계획 id는 그대로라서, 지금 운동의 기록인지까지 확인한다
+const logFor = (planned) => session.value.exercise_logs.find(
+  (log) => log.planned_exercise_id === planned.id && log.exercise.id === planned.exercise.id,
+) ?? null
+// 기록한 뒤 다른 운동으로 교체한 종목 (통증 기록 등)
+const replacedLogs = computed(() => {
+  const current = exercises.value.map(logFor)
+  return session.value.exercise_logs.filter((log) => !current.includes(log))
+})
+const doneCount = computed(() => exercises.value.filter(logFor).length)
+const requiredLeft = computed(() => exercises.value.filter((item) => item.is_required && !logFor(item)).length)
+
+async function load() {
+  loadError.value = ''
+  try { session.value = (await getSession(route.params.id)).data }
+  catch (e) { loadError.value = errorMessage(e, '운동 기록을 불러오지 못했습니다.') }
+  finally { loading.value = false }
+}
+
+function onSaved(log) {
+  const logs = session.value.exercise_logs
+  const index = logs.findIndex((item) => item.id === log.id)
+  if (index >= 0) logs[index] = log
+  else logs.push(log)
+}
+
+async function complete() {
+  completing.value = true; error.value = ''
+  try {
+    const response = await completeSession(session.value.id, {
+      ...form, pain_area: form.pain_occurred ? form.pain_area : null,
+    })
+    attendance.value = response.data.attendance
+    await load()
+    window.scrollTo({ top: 0 })
+  } catch (e) { error.value = errorMessage(e, '운동을 완료하지 못했습니다.') }
+  finally { completing.value = false }
+}
+onMounted(load)
+</script>
+
+<template>
+  <main>
+    <p v-if="loading">불러오는 중...</p>
+    <section v-else-if="loadError" class="card">
+      <p class="error" role="alert">{{ loadError }}</p>
+      <button type="button" @click="load">다시 시도</button>
+    </section>
+    <template v-else>
+      <h1>{{ session.workout_day.title }}</h1>
+      <section v-if="finished" class="card" role="status">
+        <h2>운동을 완료했어요</h2>
+        <p>총 볼륨 <strong>{{ session.total_volume_kg.toLocaleString() }}kg</strong> · 기록한 종목 {{ session.exercise_logs.length }}개<template v-if="session.overall_rpe"> · 전체 강도 {{ session.overall_rpe }}</template></p>
+        <p v-if="attendance">현재 {{ attendance.current_streak }}일 연속 운동 중이에요.</p>
+        <RouterLink class="button" to="/plans">플랜으로 돌아가기</RouterLink>
+      </section>
+      <p v-else class="muted"><strong>진행률 {{ doneCount }}/{{ exercises.length }}</strong> · 한 종목을 마칠 때마다 저장해 주세요.</p>
+
+      <p class="notice">사진은 운동 동작을 이해하기 위한 참고 자료입니다. 통증이나 이상 증상이 느껴지면 즉시 운동을 중단하세요.</p>
+      <ExerciseLogCard
+        v-for="item in exercises" :key="`${item.id}-${item.exercise.id}`"
+        :session-id="session.id" :planned="item" :log="logFor(item)" :readonly="finished" @saved="onSaved"
+      />
+      <section v-if="replacedLogs.length" class="card">
+        <h3>교체하기 전에 한 운동</h3>
+        <p v-for="log in replacedLogs" :key="log.id">{{ exerciseName(log.exercise) }} {{ log.completed_sets }}세트<template v-if="log.pain_area"> · 통증 {{ PAIN_AREAS[log.pain_area] }}</template></p>
+      </section>
+
+      <form v-if="!finished" class="card finish" @submit.prevent="complete">
+        <h2>운동 마무리</h2>
+        <label class="row">오늘 전체 강도(RPE)
+          <select v-model="form.overall_rpe" required>
+            <option :value="null" disabled>선택</option>
+            <option v-for="value in 10" :key="value" :value="value">{{ value }}</option>
+          </select>
+        </label>
+        <label class="row"><input v-model="form.pain_occurred" type="checkbox" /> 운동 중 통증이 있었어요</label>
+        <label v-if="form.pain_occurred" class="row">통증 부위
+          <select v-model="form.pain_area" required>
+            <option :value="null" disabled>선택</option>
+            <option v-for="(label, value) in PAIN_AREAS" :key="value" :value="value">{{ label }}</option>
+          </select>
+        </label>
+        <label class="note">오늘 운동 메모 <textarea v-model="form.feedback_note" maxlength="1000" rows="3" /></label>
+        <p v-if="requiredLeft" class="notice">필수 종목 {{ requiredLeft }}개가 남았습니다. 지금 완료하면 출석으로 인정되지 않을 수 있어요.</p>
+        <button class="primary" type="submit" :disabled="completing || !session.exercise_logs.length">{{ completing ? '저장 중...' : '운동 완료' }}</button>
+        <p v-if="!session.exercise_logs.length" class="muted">한 종목 이상 저장하면 완료할 수 있어요.</p>
+        <p v-if="error" class="error" role="alert">{{ error }}</p>
+      </form>
+    </template>
+  </main>
+</template>
+
+<style scoped src="@/styles/fitloop.css"></style>
+<style scoped>
+.finish { display: grid; gap: 12px; }
+.note { display: grid; gap: 4px; }
+</style>

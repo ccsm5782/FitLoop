@@ -1,0 +1,10 @@
+{
+  "measured_at": "2026-12-14",
+  "weight_kg": 71.8,
+  "skeletal_muscle_mass_kg": 33.6,
+  "body_fat_mass_kg": 12.9,
+  "body_fat_percentage": 18.0,
+  "bmi": null,
+  "confidence": 0.93,
+  "warnings": ["BMI가 보이지 않습니다. 결과지를 확인해 주세요."]
+}
