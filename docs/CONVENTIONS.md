@@ -1,6 +1,6 @@
 # FitLoop 협업 규칙 · API 약속
 
-12/11 확정.
+12/11 확정, 12/21에 실제 코드(develop)에 맞춰 갱신. 바뀐 값은 프로필 enum, 운동 데이터 값의 공백, 키·체중 형식, 페이지 크기다.
 
 **API 형식의 기준은 이 문서와 `docs/api-samples/`이고, 최성민이 정리·관리한다.** 김유민 담당 API도 이 형식에 맞춰 구현한다.
 
@@ -52,7 +52,7 @@
 
 - **Django 앱 담당**
   - 최성민: `ai`, `workouts`, `bodymetrics`
-  - 김유민: `config`, `accounts`, `exercises`, `community`, `attendance`, `dashboard`
+  - 김유민: `config`, `accounts`, `profiles`, `exercises`, `community`, `attendance`, `dashboard`
   - `attendance`(Attendance 모델, Streak)와 `dashboard`(집계 API)는 명세서 7절 구조에 추가한 앱이다. 출석·대시보드 코드가 `workouts` 앱에 섞이지 않게 분리했다.
   - 남의 앱을 고쳐야 하면 먼저 말한다.
 - **공통 파일은 바꾸면 바로 공유:** `settings.py`, `config/urls.py`, `requirements.txt`, `package.json`, `router/index.js`, `src/api/http.js`
@@ -72,17 +72,17 @@
 | 인증 | `Authorization: Bearer <access>` (Simple JWT, access 30분 / refresh 7일). 토큰 응답은 `auth/token.json`. `http.js`가 토큰 첨부와 401 시 갱신을 처리한다 |
 | 필드 이름 | `snake_case` |
 | 날짜 / 시각 | `"2026-12-16"` / `"2026-12-16T18:30:00+09:00"` (`TIME_ZONE = "Asia/Seoul"`, `USE_TZ = True`) |
-| 숫자 | 중량·체성분은 소수(`60.0`), 횟수·세트·점수는 정수 |
-| 값 없음 | 키는 남기고 `null` (키를 빼지 않음) |
+| 숫자 | 중량·체성분은 소수(`60.0`), 횟수·세트·점수는 정수. **프로필의 `height_cm`, `weight_kg`만 문자열(`"72.4"`)**이라 계산할 때는 `Number()`로 바꾼다 |
+| 값 없음 | 키는 남기고 `null` (키를 빼지 않음). 운동의 `name_ko`, `force`, `mechanic`은 빈 문자열 `""` |
 | 오류 | DRF 기본 형식. 일반 `{"detail": "..."}` (`common/error_detail.json`), 입력값 `{"필드": ["메시지"]}` (`common/error_validation.json`) |
 | AI 실패 | HTTP 503 + `{"detail": "사용자에게 보여줄 문구"}` (`common/error_ai.json`). 화면에서 재시도 버튼 표시 |
-| 목록 | 기본은 배열. **운동 검색과 커뮤니티 목록만** 처음부터 페이지 형식 `{"count", "next", "previous", "results"}` (`common/paginated.json`, `PageNumberPagination`, `page_size=10`) |
+| 목록 | 기본은 배열. **운동 검색과 커뮤니티 목록만** 처음부터 페이지 형식 `{"count", "next", "previous", "results"}` (`common/paginated.json`, `PageNumberPagination`, `page_size=20`) |
 
 ### enum 값
 
-- **우리가 정한 선택값은 대문자:** `MALE` / `FEMALE` / `UNSPECIFIED`, 목표 `FAT_LOSS` / `HYPERTROPHY` / `ENDURANCE` / `HEALTH`, 수준 `BEGINNER` / `INTERMEDIATE` / `ADVANCED`, 장소 `GYM` / `HOME` / `OUTDOOR`, 상태 `PLANNED` / `IN_PROGRESS` / `COMPLETED` / `SKIPPED`, 교체 사유 `NO_EQUIPMENT` / `PAIN` / `PREFERENCE`, 체성분 출처 `IMAGE` / `MANUAL`
-- **통증 부위 (`pain_areas`, `pain_area`):** `NECK`, `SHOULDER`, `ELBOW`, `WRIST`, `LOWER_BACK`, `HIP`, `KNEE`, `ANKLE`
-- **운동 데이터셋 값은 소문자 그대로, 공백만 `_`로:** `primary_muscles`(`lower_back`, `middle_back`), `equipment`(`body_only`, `e-z_curl_bar`), `category`(`olympic_weightlifting`), `level`(`beginner` / `intermediate` / `expert`). `equipment`가 null이면 `body_only`
+- **우리가 정한 선택값은 대문자:** `MALE` / `FEMALE` / `OTHER`(미응답), 목표 `WEIGHT_LOSS`(체중 감량) / `HYPERTROPHY`(근육 증가) / `FITNESS`(체력 향상) / `HEALTH`(건강 관리), 수준 `BEGINNER` / `INTERMEDIATE` / `ADVANCED`, 장소 `GYM` / `HOME` / `OUTDOOR`, 상태 `PLANNED` / `IN_PROGRESS` / `COMPLETED` / `SKIPPED`, 교체 사유 `NO_EQUIPMENT` / `PAIN` / `PREFERENCE`, 체성분 출처 `IMAGE` / `MANUAL`
+- **통증 부위 (`pain_areas`, `pain_area`):** `NECK`, `SHOULDER`, `ELBOW`, `WRIST`, `LOWER_BACK`, `HIP`, `KNEE`, `ANKLE`. 프로필의 `pain_areas`는 아무 문자열이나 저장되므로, 루틴 생성에서는 이 값과 한글 이름(`무릎` 등)만 골라 쓴다.
+- **운동 데이터셋 값은 원본 그대로(소문자, 공백 유지):** `primary_muscles`(`lower back`, `middle back`), `equipment`(`body only`, `e-z curl bar`), `category`(`olympic weightlifting`), `level`(`beginner` / `intermediate` / `expert`). `equipment`가 null이면 `body only`
 
 ### 운동 이미지 URL
 
@@ -118,9 +118,9 @@
   "image_urls": ["/static/exercises/Barbell_Squat/0.jpg", "/static/exercises/Barbell_Squat/1.jpg"]
 }
 ```
-`name_ko`가 null이면 화면에는 `name_en`을 보여준다.
+`name_ko`가 비어 있으면(`""` 또는 null) 화면에는 `name_en`을 보여준다.
 
-**PlannedExercise** (오늘의 운동 `exercises[]`, 운동 교체 응답): `workouts/today.json`의 항목 하나와 같다.
+**PlannedExercise** (오늘의 운동 `exercises[]`, 운동 교체 응답): `workouts/today.json`의 항목 하나와 같다. `is_hold`가 true면 플랭크처럼 버티는 운동이라 `target_reps_min/max`와 세트의 `reps`가 횟수가 아니라 **초**다.
 
 ---
 
@@ -130,7 +130,7 @@
 
 실제 API 응답은 필드 이름, 중첩 구조, 값 형식(enum·날짜·null)이 샘플과 같아야 한다. 값 자체(id, 숫자)는 달라도 된다. MR 올리기 전에 자기 API 응답을 샘플과 비교해 본다.
 
-운동 id는 free-exercise-db `dist/exercises.json` 순서대로 import했을 때의 값이다 (예: Barbell_Squat = 64). 나머지 id·숫자는 예시.
+id와 숫자는 모두 예시다. 운동 id는 import한 데이터에 따라 PC마다 다를 수 있으므로(12/21에 받은 데이터는 897개, Barbell_Squat = 66) 코드에서 특정 운동을 찾을 때는 `external_id`를 쓴다.
 
 ### 김유민이 만들고 최성민이 쓰는 것
 
@@ -153,6 +153,15 @@
 | `workouts/today.json`, `workouts/today_rest_day.json` | `GET /api/workouts/today/` | 대체 운동 모달을 붙일 운동(`exercises[].id`) | D4 |
 | `workouts/session_complete.request.json`, `workouts/session_complete.json` | `POST /api/sessions/{id}/complete/` | 완료 시 출석·Streak 표시 | D4 |
 | `body/body_compositions.json` | `GET /api/body-compositions/` (측정일 오름차순) | 대시보드 체성분 차트, 이전 대비 증감 | D5 |
+
+### 최성민이 만들고 최성민 화면에서 쓰는 것 (참고용)
+
+| 파일 | API |
+| --- | --- |
+| `workouts/plan.json` | `POST /api/plans/generate/` (201), `GET /api/plans/current/` (없으면 404), `POST /api/plans/{id}/adjust-next-week/` (다음 주 조정). 실제 응답은 4주 전체이고 샘플은 2주만 적었다 |
+| `workouts/session_detail.json` | `POST /api/workout-days/{id}/start/` (새로 시작 201, 이어하기 200), `GET /api/sessions/{id}/` (화면 새로고침용) |
+| `workouts/session_log.request.json`, `workouts/session_log.json` | `POST /api/sessions/{id}/logs/` (같은 종목을 다시 보내면 덮어쓴다) |
+| `body/extract.json` | `POST /api/body-compositions/extract/` (multipart `image`). 저장은 하지 않고 읽은 값만 준다. 못 읽은 값은 null |
 
 ### 공통
 
@@ -192,10 +201,13 @@
 | `WorkoutSession` | user, workout_day, started_at, ended_at?, status(`IN_PROGRESS`/`COMPLETED`), overall_rpe?, fatigue?, pain_occurred, pain_area?, feedback_note | `user.workout_sessions`, `workout_day.sessions` |
 | `ExerciseLog` | session, planned_exercise?, exercise, satisfaction(0~5), rpe?(1~10), pain_occurred, pain_area?, note | `session.exercise_logs` |
 | `SetLog` | exercise_log, set_number, weight_kg, reps, completed | `exercise_log.sets` |
+| `ExercisePreference` | user, exercise, rating_avg, rating_count, last_rating?, replace_out_count, replace_in_count | `user.exercise_preferences`, `exercise.preferences` |
+| `BodyComposition` (`bodymetrics`) | user, measured_at, weight_kg, skeletal_muscle_mass_kg?, body_fat_mass_kg?, body_fat_percentage?, bmi?, extraction_confidence?, source(`IMAGE`/`MANUAL`), user_confirmed, created_at | `user.body_compositions` |
 
 `?`는 null 가능.
 
 - **커뮤니티에서 참조:** `"workouts.WorkoutSession"`으로 연결한다. 세션이 삭제돼도 게시물이 남도록 `on_delete=models.SET_NULL, null=True`로 둔다. 게시할 수 있는 세션은 `user`가 본인이고 `status == "COMPLETED"`인 것이다.
 - **후기에 필요한 값:** 운동 날짜는 `session.workout_day.scheduled_date`, 루틴 제목은 `session.workout_day.title`, 종목과 세트는 `session.exercise_logs`와 각 log의 `sets`에서 읽는다.
-- **운동 교체:** `PlannedExercise`의 `exercise`를 새 운동으로 바꾸고, 원래 운동을 `replaced_from`(Exercise FK)에 넣는다. id와 순서는 그대로 유지한다 (`workouts/replace.json`).
+- **운동 교체:** `PlannedExercise`의 `exercise`를 새 운동으로 바꾸고, 원래 운동을 `replaced_from`(Exercise FK)에 넣는다. id와 순서는 그대로 유지한다 (`workouts/replace.json`). 응답은 `workouts.serializers.PlannedExerciseSerializer`를 쓰면 샘플과 같은 모양이 된다.
+- **대체 운동 버튼 자리:** `src/components/workout/ExerciseLogCard.vue`의 `actions` 슬롯에 버튼을 넣는다. 교체한 뒤 `WorkoutSessionView.vue`의 `load()`를 다시 부르면 새 운동으로 바뀌고, 교체 전에 저장한 기록은 화면 아래에 따로 남는다.
 - `weight_kg`와 `target_weight`는 `Decimal`이다. JSONField에 넣을 때는 `float()`로 바꾼다.
