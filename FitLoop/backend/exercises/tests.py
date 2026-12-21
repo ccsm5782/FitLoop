@@ -46,6 +46,15 @@ class NamesKoTests(APITestCase):
 
         self.assertEqual(COMMON_EXERCISES - set(NAMES_KO), set())
 
+    def test_korean_names_are_unique(self):
+        # 대체 후보 창에서 서로 다른 운동이 같은 이름으로 보이면 고를 수 없다
+        from collections import Counter
+
+        from .names_ko import NAMES_KO
+
+        duplicates = [name for name, count in Counter(NAMES_KO.values()).items() if count > 1]
+        self.assertEqual(duplicates, [])
+
     def test_apply_names_ko_and_search(self):
         from .names_ko import apply_names_ko
 
