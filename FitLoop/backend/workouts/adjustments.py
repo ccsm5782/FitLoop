@@ -21,7 +21,7 @@ from profiles.models import UserProfile
 
 from .models import ExerciseLog, ExercisePreference, PlannedExercise, PlanWeek, WorkoutDay, WorkoutSession
 from .selectors import is_risky, normalize_pain_areas, select_candidates
-from .services import build_planned_exercises, candidate_lines, find_week_errors, request_valid_json
+from .services import WEEKS, build_planned_exercises, candidate_lines, find_week_errors, request_valid_json
 
 logger = logging.getLogger(__name__)
 
@@ -72,14 +72,15 @@ def adjust_next_week(user, plan):
         raise ValidationError({"detail": "조건에 맞는 운동이 없습니다. 운동 데이터를 먼저 가져왔는지 확인해 주세요."})
 
     weights = next_weights(summary["logs"], intensity)
-    reason = describe_result(summary, intensity)
+    ai_reason = ""
     try:
         result = request_adjustment(user, plan, next_week, summary, intensity, allowed)
-        week, reason = result["week"], f"{reason} {result['adjustment_reason'].strip()[:200]}".strip()
+        week, ai_reason = result["week"], result["adjustment_reason"].strip()[:200]
     except GMSError as exc:
         logger.warning("다음 주 조정 AI 실패, 규칙으로 조정 %s", type(exc).__name__)
         week = adjust_by_rules(plan, next_week, allowed, intensity, weights)
-    save_adjusted_week(plan, next_week, week, weights, reason)
+    reasons = [describe_result(summary, intensity), describe_recovery(this_week, next_week, week), ai_reason]
+    save_adjusted_week(plan, next_week, week, weights, " ".join(text for text in reasons if text))
 
 
 # ----------------------------------------------------------------------
@@ -161,6 +162,19 @@ def describe_result(summary, intensity):
     return text
 
 
+def describe_recovery(this_week, next_week, adjusted):
+    """마지막 주는 처음부터 세트를 줄인 회복 주다. 강도를 유지해도 세트가 적어지는 이유를 알려 준다."""
+    this_sets = planned_sets(this_week)
+    new_sets = sum(item["sets"] for day in adjusted["days"] for item in day["exercises"])
+    if next_week.week_number != WEEKS or planned_sets(next_week) >= this_sets or new_sets >= this_sets:
+        return ""
+    return f"{WEEKS}주차는 세트를 줄여 회복하는 주라서 이번 주보다 세트가 적습니다."
+
+
+def planned_sets(week):
+    return sum(planned.target_sets for day in week.days.all() for planned in day.planned_exercises.all())
+
+
 # ----------------------------------------------------------------------
 # AI 조정
 # ----------------------------------------------------------------------
@@ -168,7 +182,7 @@ def describe_result(summary, intensity):
 
 def request_adjustment(user, plan, week, summary, intensity, allowed):
     offsets = [(day.scheduled_date - plan.start_date).days for day in week.days.all()]
-    base_sets = sum(planned.target_sets for day in week.days.all() for planned in day.planned_exercises.all())
+    base_sets = planned_sets(week)
     min_sets, max_sets = sets_range(base_sets, intensity)
     context = {
         "summary": json.dumps(

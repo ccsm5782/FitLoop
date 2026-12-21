@@ -105,6 +105,21 @@ class AdjustRuleTests(AdjustTestCase):
         week = self.adjusted()
         self.assertEqual({item["target_sets"] for day in week["days"] for item in day["exercises"]}, {2})
 
+    def test_recovery_week_explains_fewer_sets(self):
+        # 오늘을 3주차 첫날로 옮긴다
+        WorkoutPlan.objects.update(start_date=timezone.localdate() - timedelta(days=14))
+        for day in WorkoutDay.objects.all():
+            WorkoutDay.objects.filter(pk=day.pk).update(scheduled_date=day.scheduled_date - timedelta(days=14))
+        self.finish_today()
+        text = "4주차는 세트를 줄여 회복하는 주라서"
+        for sets, expected in [(3, False), (2, True)]:
+            with self.subTest(sets=sets):
+                last = WorkoutPlan.objects.get().weeks.filter(week_number=4)
+                last.update(adjustment_reason="")
+                PlannedExercise.objects.filter(workout_day__week__in=last).update(target_sets=sets)
+                self.adjusted()
+                self.assertEqual(text in last.get().adjustment_reason, expected)
+
     def test_missed_days_lower_the_completion_rate(self):
         self.finish_today()
         # 오늘을 플랜 5일째로 만들면 셋째 날(오늘)은 아직 세지 않고, 둘째 날은 빠진 것으로 센다
