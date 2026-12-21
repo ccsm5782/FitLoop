@@ -127,6 +127,7 @@ onMounted(load)
               {{ targetText(item) }}
             </li>
           </ul>
+          <RouterLink v-if="day.session_id" :to="`/workout/sessions/${day.session_id}`">{{ day.status === 'COMPLETED' ? '운동 기록 보기' : '이어서 하기' }}</RouterLink>
         </section>
       </template>
     </template>
