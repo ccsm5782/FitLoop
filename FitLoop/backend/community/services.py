@@ -1,5 +1,7 @@
 from django.templatetags.static import static
 
+from workouts.selectors import is_hold
+
 
 def _image_url(exercise):
     """ExerciseSummary와 같은 '/static/exercises/...' 형식. 이미지가 없으면 None."""
@@ -36,8 +38,10 @@ def build_routine_snapshot(session):
         exercises.append({
             "exercise_id": log.exercise_id,
             "name_en": log.exercise.name_en,
-            "name_ko": log.exercise.name_ko or None,
+            "name_ko": log.exercise.name_ko or "",  # CONVENTIONS: 없으면 빈 문자열
             "image_url": _image_url(log.exercise),
+            # 플랭크처럼 버티는 운동이면 sets의 reps는 횟수가 아니라 초
+            "is_hold": is_hold(log.exercise),
             "completed_sets": len(completed),
             "volume_kg": round(volume, 1),
             "sets": [

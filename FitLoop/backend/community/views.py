@@ -2,7 +2,6 @@ from django.db import IntegrityError
 from django.db.models import Count, Exists, OuterRef
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, status
-from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -15,10 +14,6 @@ from .serializers import (
     PostSerializer,
     PostUpdateSerializer,
 )
-
-
-class CommunityPagination(PageNumberPagination):
-    page_size = 10
 
 
 def annotated_posts(user):
@@ -41,9 +36,7 @@ def post_response(post_id, user, status_code=status.HTTP_200_OK):
 
 
 class PostListCreateView(generics.ListCreateAPIView):
-    """GET 목록(최신순, 10개씩) / POST 후기 작성. ?mine=true면 내 글만."""
-
-    pagination_class = CommunityPagination
+    """GET 목록(최신순, 20개씩) / POST 후기 작성. ?mine=true면 내 글만."""
 
     def get_queryset(self):
         queryset = annotated_posts(self.request.user)

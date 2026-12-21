@@ -108,6 +108,21 @@ class PostCreateTests(CommunityTestBase):
         self.assertEqual(res.status_code, 400)
         self.assertIn("title", res.data)
 
+    def test_posted_session_leaves_unposted_list(self):
+        url = "/api/workout-sessions/completed/"
+        self.assertEqual([s["id"] for s in self.client.get(url, {"unposted": "true"}).data], [self.session.id])
+        self.create_post()
+        self.assertEqual(self.client.get(url, {"unposted": "true"}).data, [])
+        self.assertTrue(self.client.get(url).data[0]["is_posted"])
+
+    def test_hold_exercise_marked(self):
+        plank = Exercise.objects.create(external_id="Plank", name_en="Plank", force="static")
+        log = ExerciseLog.objects.create(session=self.session, exercise=plank, satisfaction=4)
+        SetLog.objects.create(exercise_log=log, set_number=1, weight_kg=Decimal("0"), reps=45, completed=True)
+        exercises = self.create_post(show_set_details=True).data["routine_snapshot"]["exercises"]
+        self.assertEqual([e["is_hold"] for e in exercises], [False, False, True])
+        self.assertEqual(exercises[1]["name_ko"], "")
+
     def test_requires_login(self):
         self.client.force_authenticate(None)
         self.assertEqual(self.client.get(POSTS).status_code, 401)

@@ -25,7 +25,7 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 | 인바디 분석·확인·저장 | 최성민 | 완료 |
 | 다음 주 AI 조정 | 최성민 | 완료 |
 | 로그인, 운동 데이터·검색, 프로필 | 김유민 | 완료 (아래 요청 S-3~S-5 남음) |
-| 커뮤니티 | 김유민 | develop에 없음 |
+| 커뮤니티 | 김유민 | 완료 (후기·좋아요·댓글, 아래 Y-1 남음) |
 | 대체 운동, 출석·Streak | 김유민 | develop에 없음 |
 | 대시보드 | 김유민 | develop에 없음 |
 | README, 데모 데이터 | 최성민이 초안 작성 | 진행 중 |
@@ -67,8 +67,16 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 
 ### 요청
 
-(아직 없음. `- [ ] **Y-1. 제목.** 내용` 형식으로 추가)
+- [ ] **Y-1. 운동 완료 화면에 "후기 쓰기" 링크.** `WorkoutSessionView.vue`의 완료 메시지(연속 운동 일수 표시) 근처에 `<RouterLink :to="`/community/new?session=${session.id}`">후기 쓰기</RouterLink>`를 넣어 주세요. 쿼리의 세션이 작성 화면에서 자동으로 선택된다.
+- [ ] **Y-2. 커뮤니티 샘플 JSON.** 응답 형식은 아래 작업 기록에 적었다. `docs/api-samples/community/`에 넣어 주세요(샘플은 최성민 관리 규칙).
 
 ### 작업 기록
 
-(아직 없음)
+- **2026-12-21** (`feature/community`)
+  - 추가: `community` 앱. `CommunityPost`(`workout_session`은 OneToOneField, `SET_NULL`, related_name `community_post`), `PostLike`(User M:N Post, `UniqueConstraint`), `Comment`. 성민님 `posted_session_ids`와 `?unposted=true`가 그대로 동작하는 것을 테스트로 확인했다.
+  - API: `GET/POST /api/community/posts/`(20개 페이지, `?mine=true`), `GET/PATCH/DELETE /api/community/posts/{id}/`, `PUT/DELETE .../like/`(응답 `{"post_id", "is_liked", "like_count"}`), `GET/POST .../comments/`(배열), `PATCH/DELETE /api/community/comments/{id}/`.
+  - 게시물 응답: `id, author(UserSummary), workout_session_id, title, content, show_set_details, routine_snapshot, like_count, comment_count, is_liked, created_at, updated_at`.
+  - `routine_snapshot`: `session_id, workout_date, title, duration_minutes, exercise_count, completed_sets, total_volume_kg, exercises[{exercise_id, name_en, name_ko, image_url, is_hold, completed_sets, volume_kg, sets[{set_number, weight_kg, reps}]}]`. 완료 세트만 센다. `show_set_details=false`면 `sets`는 `null`.
+  - 화면: `/community`, `/community/new`(`?session=`), `/community/:id`, `/community/:id/edit`. 메뉴에 "커뮤니티" 추가.
+  - 고친 공통 파일: `settings.py`(`community`), `config/urls.py`(1줄), `router/index.js`(4줄), `App.vue`(메뉴 1개). develop 병합 충돌은 양쪽 줄을 모두 살렸다.
+  - 전체 테스트 127개 통과(성민님 105 + 커뮤니티 22), `npm run build` 통과.

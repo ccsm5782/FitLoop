@@ -38,7 +38,8 @@ function formatKg(value) {
           <span class="muted">{{ exercise.completed_sets }}세트</span>
           <div v-if="!compact && exercise.sets" class="sets">
             <span v-for="set in exercise.sets" :key="set.set_number" class="chip">
-              {{ set.set_number }}세트 {{ formatKg(set.weight_kg) }}kg × {{ set.reps }}
+              <template v-if="exercise.is_hold">{{ set.set_number }}세트 {{ set.reps }}초</template>
+              <template v-else>{{ set.set_number }}세트 {{ formatKg(set.weight_kg) }}kg × {{ set.reps }}</template>
             </span>
           </div>
         </div>

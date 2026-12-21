@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import {
   createPost,
@@ -23,7 +23,6 @@ const form = reactive({
   show_set_details: false,
 })
 const sessions = ref([])
-const sessionsApiReady = ref(true)
 const editingSnapshot = ref(null)
 const loading = ref(false)
 const submitting = ref(false)
@@ -88,13 +87,7 @@ async function loadSessions() {
       form.workout_session = data[0].id
     }
   } catch (e) {
-    if (e.response?.status === 404) {
-      // 완료 세션 목록 API가 아직 없을 때: 세션 번호를 직접 입력해 테스트할 수 있게 한다
-      sessionsApiReady.value = false
-      form.workout_session = Number(route.query.session) || null
-    } else {
-      error.value = errorMessage(e, '완료한 운동을 불러오지 못했습니다.')
-    }
+    error.value = errorMessage(e, '완료한 운동을 불러오지 못했습니다.')
   }
 }
 
@@ -146,21 +139,16 @@ onMounted(async () => {
       <template v-if="!editId">
         <label>공유할 완료 운동</label>
 
-        <select v-if="sessionsApiReady && sessions.length" v-model.number="form.workout_session">
+        <select v-if="sessions.length" v-model.number="form.workout_session">
           <option v-for="session in sessions" :key="session.id" :value="session.id">
             {{ session.workout_date }} · {{ session.title }}
           </option>
         </select>
 
-        <p v-else-if="sessionsApiReady" class="muted">
-          후기를 쓸 수 있는 완료 운동이 없습니다. 오늘의 운동을 완료하면 여기에 나타납니다.
+        <p v-else class="muted">
+          후기를 쓸 수 있는 완료 운동이 없습니다.
+          <RouterLink to="/workout/today">오늘의 운동</RouterLink>을 완료하면 여기에 나타납니다.
         </p>
-
-        <div v-else class="notice">
-          완료 운동 목록 API(<code>/api/workout-sessions/completed/</code>)가 아직 연결되지 않았습니다.
-          개발 중에는 admin에서 만든 COMPLETED 세션 번호를 입력하세요.
-          <input v-model.number="form.workout_session" type="number" min="1" placeholder="세션 ID" />
-        </div>
       </template>
 
       <RoutineSnapshotCard v-if="preview" :snapshot="preview" />
@@ -197,7 +185,6 @@ label { font-weight: 600; }
 input, select, textarea { padding: 10px; font: inherit; }
 .check { display: flex; gap: 8px; align-items: center; font-weight: 400; }
 .counter { justify-self: end; color: #667085; font-size: 12px; }
-.notice { background: #fffaeb; border: 1px solid #fedf89; border-radius: 10px; padding: 12px; display: grid; gap: 8px; }
 .primary { background: #1d4ed8; color: #fff; border: none; padding: 12px; border-radius: 8px; cursor: pointer; }
 .primary:disabled { opacity: 0.5; cursor: default; }
 .muted { color: #667085; }
