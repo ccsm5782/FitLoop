@@ -41,7 +41,8 @@ async function toggle() {
 </template>
 
 <style scoped>
-.like { border: 1px solid #d0d5dd; background: #fff; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+/* 상세 화면의 grid 안에서 화면 너비만큼 늘어나지 않게 한다 */
+.like { justify-self: start; border: 1px solid #d0d5dd; background: #fff; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
 .like.active { color: #d92d20; border-color: #fda29b; background: #fef3f2; }
 .like:disabled { opacity: 0.6; cursor: default; }
 </style>

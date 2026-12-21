@@ -9,6 +9,7 @@ import {
   getShareableSessions,
   updatePost,
 } from '@/api/community'
+import { getSession } from '@/api/workouts'
 import RoutineSnapshotCard from '@/components/community/RoutineSnapshotCard.vue'
 
 // /community/new 와 /community/:id/edit 를 함께 처리한다
@@ -27,6 +28,8 @@ const editingSnapshot = ref(null)
 const loading = ref(false)
 const submitting = ref(false)
 const error = ref('')
+// 주소의 ?session= 운동을 고를 수 없을 때 보여 줄 안내
+const sessionNotice = ref('')
 
 const selectedSession = computed(() =>
   sessions.value.find((session) => session.id === form.workout_session),
@@ -48,6 +51,7 @@ const preview = computed(() => {
       name_en: log.exercise.name_en,
       name_ko: log.exercise.name_ko,
       image_url: log.exercise.image_urls[0] ?? null,
+      is_hold: log.is_hold,
       completed_sets: done.length,
       sets: form.show_set_details ? done : null,
     }
@@ -83,12 +87,26 @@ async function loadSessions() {
     const fromQuery = Number(route.query.session)
     if (fromQuery && data.some((session) => session.id === fromQuery)) {
       form.workout_session = fromQuery
+    } else if (fromQuery) {
+      // 다른 운동을 조용히 고르지 않고, 왜 고를 수 없는지 알려 준 뒤 직접 고르게 한다
+      sessionNotice.value = await explainUnavailable(fromQuery)
     } else if (data.length) {
       form.workout_session = data[0].id
     }
   } catch (e) {
     error.value = errorMessage(e, '완료한 운동을 불러오지 못했습니다.')
   }
+}
+
+async function explainUnavailable(sessionId) {
+  try {
+    const { data } = await getSession(sessionId)
+    if (data.is_posted) return '이미 후기를 쓴 운동입니다. 아래에서 다른 완료 운동을 골라 주세요.'
+    if (data.status !== 'COMPLETED') return '아직 완료하지 않은 운동입니다. 운동을 완료한 뒤 후기를 쓸 수 있습니다.'
+  } catch {
+    // 내 운동이 아니거나 없는 운동이면 아래 공통 안내를 쓴다
+  }
+  return '후기를 쓸 수 없는 운동입니다. 아래에서 다른 완료 운동을 골라 주세요.'
 }
 
 async function loadPost() {
@@ -139,7 +157,10 @@ onMounted(async () => {
       <template v-if="!editId">
         <label>공유할 완료 운동</label>
 
+        <p v-if="sessionNotice" class="notice" role="status">{{ sessionNotice }}</p>
+
         <select v-if="sessions.length" v-model.number="form.workout_session">
+          <option v-if="!form.workout_session" :value="null" disabled>운동을 골라 주세요</option>
           <option v-for="session in sessions" :key="session.id" :value="session.id">
             {{ session.workout_date }} · {{ session.title }}
           </option>
@@ -190,4 +211,5 @@ input, select, textarea { padding: 10px; font: inherit; }
 .muted { color: #667085; }
 .small { font-size: 13px; margin: 0; }
 .error { color: #d92d20; white-space: pre-line; }
+.notice { margin: 0; padding: 10px 12px; border-radius: 8px; background: #fffaeb; border: 1px solid #fedf89; color: #93370d; }
 </style>
