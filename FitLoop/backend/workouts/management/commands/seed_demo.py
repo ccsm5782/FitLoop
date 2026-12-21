@@ -1,6 +1,6 @@
 """발표와 화면 확인에 쓰는 데모 데이터를 만든다. AI는 호출하지 않는다.
 
-데모 사용자 2명에게 프로필, 3주차에 들어선 4주 플랜, 지난 2주의 운동 기록, 체성분 기록을 넣는다.
+데모 사용자 2명에게 프로필, 3주차에 들어선 4주 플랜, 지난 2주의 운동·출석 기록, 체성분 기록을 넣는다.
 오늘은 항상 운동하는 날이 되도록 날짜를 실행한 날 기준으로 잡는다.
 """
 
@@ -13,6 +13,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from attendance.models import Attendance
 from bodymetrics.models import BodyComposition
 from exercises.models import Exercise
 from profiles.models import UserProfile
@@ -99,7 +100,7 @@ class Command(BaseCommand):
         for data in USERS:
             user = self.create_user(data, options["password"])
             sessions = self.create_history(user, data, exercises)
-            self.stdout.write(f"{user.username}: 완료한 운동 {sessions}회, 체성분 {len(data['body'])}건")
+            self.stdout.write(f"{user.username}: 완료한 운동과 출석 {sessions}회, 체성분 {len(data['body'])}건")
         self.stdout.write(self.style.SUCCESS("데모 데이터를 만들었습니다."))
 
     def create_user(self, data, password):
@@ -158,6 +159,9 @@ class Command(BaseCommand):
             status=WorkoutSession.Status.COMPLETED, ended_at=ended_at, overall_rpe=7
         )
         WorkoutDay.objects.filter(pk=day.pk).update(status=WorkoutDay.Status.COMPLETED, completed_at=ended_at)
+        # record_attendance는 오늘 날짜로 기록하므로 지난 출석은 직접 만든다. achieved_at은 만든 뒤에만 바꿀 수 있다.
+        attendance = Attendance.objects.create(user=user, date=day.scheduled_date, workout_day=day)
+        Attendance.objects.filter(pk=attendance.pk).update(achieved_at=ended_at)
 
 
 def build_routine(exercises):

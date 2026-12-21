@@ -62,6 +62,9 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
   - `CommunityPostDetailView.vue`의 좋아요 버튼이 화면 너비만큼 늘어난다. 버튼에 `justify-self: start`를 주면 된다.
   - 이미 후기를 쓴 운동의 주소(`/community/new?session=`)로 들어가면 다른 운동이 조용히 선택된다. "이미 후기를 쓴 운동입니다" 같은 안내가 있으면 좋겠다.
 - [ ] **S-10. 홈 화면.** `/`에 "인증 흐름 테스트 홈 화면입니다"와 로그인·회원가입 링크가 남아 있다. 대시보드를 만들면 이 자리를 바꾼다.
+- [ ] **S-11. 연속 운동일을 세는 방식 정하기.** 지금은 명세서 14절대로 달력 날짜가 이어져야 해서, 월·수·금처럼 주 3일 운동하는 사용자는 계획을 모두 지켜도 계속 1일이다. 데모 계정도 월·수·금이라 시연 때 "1일 연속"으로 나온다.
+  - 제안: 플랜에서 쉬는 날은 건너뛰고, 운동하기로 한 날을 빠뜨렸을 때만 끊기게 한다. 바꾼다면 `attendance/services.py`의 `current_streak`와 `best_streak`, 명세서 14절을 함께 고친다.
+  - 아직 정하지 않았다. 유민님 의견을 이 아래에 적어 주세요.
 
 ### 유민님 기능과 연결되는 곳
 
@@ -76,6 +79,14 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 
 ### 작업 기록
 
+- **2026-12-21** (`feature/pain-intensity`)
+  - 통증을 기록한 주에는 평균 RPE가 낮아도 다음 주 중량을 올리지 않게 했다. 전에는 무릎 통증이 있어도 스쿼트 중량이 57.5kg에서 59kg으로 올랐다. 명세서 13절과 README의 강도 표도 고쳤다.
+  - 마이그레이션과 공통 파일 변경은 없다. 테스트 148개 통과.
+- **2026-12-21** (`feature/attendance-demo`)
+  - 출석과 연속 운동일이 운동 완료 화면까지 이어지는 것을 확인했다. 완료 화면 문구를 고쳤다(Y-5).
+  - `seed_demo`에 출석을 추가했다(S-7). 완료한 운동 날짜마다 한 건씩, `demo_minsu` 5건과 `demo_jisu` 6건이다. 이미 만든 데모 계정이 있으면 `--reset`을 붙여 다시 만들어야 들어간다.
+  - Y-4를 시험해 보니 같은 결과였다. `master`는 되돌리지 않고, 마감 때 `develop`을 그대로 합친다(지금 합치면 충돌 없이 `develop`과 같아진다).
+  - 마이그레이션과 공통 파일 변경은 없다. 테스트 147개 통과.
 - **2026-12-21** (`feature/readme-detail`)
   - 유민님 커뮤니티 코드를 읽고 두 데모 계정으로 확인했다(후기 작성, 좋아요, 댓글, 로그아웃, 모바일 너비). 고쳐야만 하는 문제는 없었다. 작은 것은 S-9에 적었다.
   - 추가: 운동 완료 화면의 "후기 쓰기" 링크, 커뮤니티 샘플 JSON 6개.
@@ -104,7 +115,7 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 - [x] **Y-3. pull한 뒤 마이그레이션 실행.** `exercises 0002_fill_names_ko`가 이미 import한 운동 데이터에 한글 이름 76개를 채운다. `FitLoop/backend`에서 `python manage.py migrate`를 실행한다.
   - 12/21 완료. 76개가 채워진 것을 확인했다.
 - [ ] **Y-4. `master`는 되돌리지 않고, 12/22에 `develop` → `master` 머지 요청만 한다.** 머지 요청 !1을 `git revert`로 되돌리면 안 된다. 시험해 보니 revert한 `master`에 마감 때 `develop`을 합치면 파일 227개 중 54개만 남았다. git이 프로젝트 커밋들을 이미 합쳐진 것으로 보고 다시 가져오지 않기 때문이다. 지금 `develop`이 !1의 merge 커밋을 이어받고 있어서, 마감 때 그대로 합치면 충돌 없이 된다. 성민님 AI가 `master`를 정리하자고 하면 이 항목을 보여 주세요. 자세한 내용은 `docs/TROUBLESHOOTING.md` 1번.
-- [ ] **Y-5. 출석 연결 확인과 완료 화면 문구.** `feature/attendance`가 develop에 합쳐지면 pull한 뒤 `python manage.py migrate`를 실행한다(`attendance 0001`). 성민님 `workouts.services.record_attendance`가 앱을 찾아 자동으로 부르므로 `workouts`는 고치지 않았다.
+- [x] **Y-5. 출석 연결 확인과 완료 화면 문구.** `feature/attendance`가 develop에 합쳐지면 pull한 뒤 `python manage.py migrate`를 실행한다(`attendance 0001`). 성민님 `workouts.services.record_attendance`가 앱을 찾아 자동으로 부르므로 `workouts`는 고치지 않았다.
   - 필수 운동을 다 하지 않으면 `{"created": false, "current_streak": 0}`이 와서, `WorkoutSessionView.vue`에 "현재 0일 연속 운동 중이에요."가 나온다. `current_streak`이 0이면 "필수 운동을 모두 마치면 출석으로 인정돼요." 같은 문구로 바꿔 주면 좋겠다. 성민님 파일이라 고치지 않았다.
 - [ ] **Y-6. 대체 운동 연결 확인.** `feature/replacements`가 develop에 합쳐지면 pull한 뒤 `python manage.py migrate`를 실행한다(`replacements 0001`).
   - 약속대로 `WorkoutSessionView.vue`의 `actions` 슬롯에 "대체 운동" 버튼과 모달을 넣었다(추가한 줄만, 기존 코드는 그대로). 교체하면 `load()`를 다시 부른다. 통증을 기록한 종목에는 "부담이 적은 운동으로 바꿔 보세요" 안내가 함께 나온다.
