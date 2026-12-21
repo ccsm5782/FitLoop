@@ -24,5 +24,6 @@ urlpatterns = [
     path("api/profile/", include("profiles.urls")),
     path("api/exercises/", include("exercises.urls")),
     path("api/", include("workouts.urls")),
+    path("api/body-compositions/", include("bodymetrics.urls")),
 ]
 
