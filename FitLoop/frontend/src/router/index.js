@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
-import HomeView from '@/views/HomeView.vue'
+import DashboardView from '@/views/DashboardView.vue'
 import LoginView from '@/views/LoginView.vue'
 import SignupView from '@/views/SignupView.vue'
 import OnboardingView from '@/views/OnboardingView.vue'
@@ -34,11 +34,13 @@ const routes = [
   {
     path: '/',
     name: 'home',
-    component: HomeView,
+    component: DashboardView,
     meta: {
       requiresAuth: true,
     },
   },
+  // 명세서의 대시보드 주소. 홈과 같은 화면이다
+  { path: '/dashboard', redirect: { name: 'home' } },
   {
     path: '/login',
     name: 'login',
