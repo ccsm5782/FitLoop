@@ -1,0 +1,61 @@
+{
+  "count": 1,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": 31,
+      "author": {"id": 4, "username": "fitminsu", "nickname": "민수"},
+      "workout_session_id": 120,
+      "title": "목표 중량을 달성한 하체 운동",
+      "content": "마지막 세트까지 완료했습니다.",
+      "show_set_details": false,
+      "routine_snapshot": {
+        "session_id": 120,
+        "workout_date": "2026-12-16",
+        "title": "하체 근력",
+        "duration_minutes": 65,
+        "exercise_count": 3,
+        "completed_sets": 9,
+        "total_volume_kg": 6060.0,
+        "exercises": [
+          {
+            "exercise_id": 64,
+            "name_en": "Barbell Squat",
+            "name_ko": "바벨 스쿼트",
+            "image_url": "/static/exercises/Barbell_Squat/0.jpg",
+            "is_hold": false,
+            "completed_sets": 4,
+            "volume_kg": 2160.0,
+            "sets": null
+          },
+          {
+            "exercise_id": 610,
+            "name_en": "Romanian Deadlift",
+            "name_ko": "루마니안 데드리프트",
+            "image_url": "/static/exercises/Romanian_Deadlift/0.jpg",
+            "is_hold": false,
+            "completed_sets": 3,
+            "volume_kg": 1500.0,
+            "sets": null
+          },
+          {
+            "exercise_id": 418,
+            "name_en": "Leg Press",
+            "name_ko": "레그 프레스",
+            "image_url": "/static/exercises/Leg_Press/0.jpg",
+            "is_hold": false,
+            "completed_sets": 2,
+            "volume_kg": 2400.0,
+            "sets": null
+          }
+        ]
+      },
+      "like_count": 14,
+      "comment_count": 1,
+      "is_liked": true,
+      "created_at": "2026-12-16T20:10:00+09:00",
+      "updated_at": "2026-12-16T20:10:00+09:00"
+    }
+  ]
+}
