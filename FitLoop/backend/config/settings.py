@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "accounts",
     "exercises",
     "profiles",
+    "workouts",
 ]
 
 MIDDLEWARE = [

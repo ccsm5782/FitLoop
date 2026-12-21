@@ -178,3 +178,24 @@
 - **대시보드:** 김유민의 `dashboard`는 API를 거치지 않고 `SetLog`, `WorkoutSession`, `BodyComposition` 모델을 직접 조회한다. 필드는 명세서 8절 기준.
 - **볼륨 계산:** 완료 세트(`completed=true`)만 포함. `sessions_completed.json`의 `total_volume_kg`, `completed_sets`도 같은 기준이다.
 - **완료 세션 공유 여부:** `is_posted`는 해당 세션으로 작성한 게시물이 있으면 true. `?unposted=true`면 false인 것만 준다.
+
+### `workouts` 모델 (2026-12-21 확정)
+
+다른 앱에서는 아래 이름 그대로 참조한다. 이름이나 필드를 바꿔야 하면 먼저 알린다.
+
+| 모델 | 필드 | 역참조 이름 |
+| --- | --- | --- |
+| `WorkoutPlan` | user, title, goal, start_date, end_date, status(`ACTIVE`/`ARCHIVED`), source(`AI`/`MANUAL`), generation_version, created_at | `user.workout_plans` |
+| `PlanWeek` | plan, week_number, focus, adjustment_reason | `plan.weeks` |
+| `WorkoutDay` | week, scheduled_date, title, estimated_minutes, status(`PLANNED`/`IN_PROGRESS`/`COMPLETED`/`SKIPPED`), completed_at | `week.days` |
+| `PlannedExercise` | workout_day, exercise, order, target_sets, target_reps_min, target_reps_max, target_weight?, rest_seconds, notes, is_required, replaced_from? | `workout_day.planned_exercises` |
+| `WorkoutSession` | user, workout_day, started_at, ended_at?, status(`IN_PROGRESS`/`COMPLETED`), overall_rpe?, fatigue?, pain_occurred, pain_area?, feedback_note | `user.workout_sessions`, `workout_day.sessions` |
+| `ExerciseLog` | session, planned_exercise?, exercise, satisfaction(0~5), rpe?(1~10), pain_occurred, pain_area?, note | `session.exercise_logs` |
+| `SetLog` | exercise_log, set_number, weight_kg, reps, completed | `exercise_log.sets` |
+
+`?`는 null 가능.
+
+- **커뮤니티에서 참조:** `"workouts.WorkoutSession"`으로 연결한다. 세션이 삭제돼도 게시물이 남도록 `on_delete=models.SET_NULL, null=True`로 둔다. 게시할 수 있는 세션은 `user`가 본인이고 `status == "COMPLETED"`인 것이다.
+- **후기에 필요한 값:** 운동 날짜는 `session.workout_day.scheduled_date`, 루틴 제목은 `session.workout_day.title`, 종목과 세트는 `session.exercise_logs`와 각 log의 `sets`에서 읽는다.
+- **운동 교체:** `PlannedExercise`의 `exercise`를 새 운동으로 바꾸고, 원래 운동을 `replaced_from`(Exercise FK)에 넣는다. id와 순서는 그대로 유지한다 (`workouts/replace.json`).
+- `weight_kg`와 `target_weight`는 `Decimal`이다. JSONField에 넣을 때는 `float()`로 바꾼다.
