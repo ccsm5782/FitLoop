@@ -51,9 +51,10 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
   - `<!-- 김유민: ... -->` 주석 6곳이 채울 자리다(작동 화면, 시연 순서, 기능별 구현, 해결한 문제, 화면·API 표, 데이터 모델). 채운 뒤 주석은 지운다.
   - 주석이 없는 곳 중 "주요 기능" 표의 상태, "테스트" 표의 개수, "브랜치" 표도 함께 고친다.
 - [ ] **S-7. 출석 모델을 올리면 알려주기.** 데모 데이터에는 출석 기록이 없어서 연속 운동일이 0으로 나온다. `Attendance`가 develop에 올라오면 최성민이 `seed_demo`에 추가한다.
-- [ ] **S-8. 머지 요청의 대상은 `develop`으로.** 12/21 15:21에 머지 요청 !1이 `master`로 합쳐졌다. GitLab의 기본 브랜치가 `master`라서 대상이 그렇게 잡힌 것으로 보인다. 내용은 문제가 없어서 되돌리지 않고 `develop`을 같은 내용으로 맞췄다.
+- [x] **S-8. 머지 요청의 대상은 `develop`으로.** 12/21 15:21에 머지 요청 !1이 `master`로 합쳐졌다. GitLab의 기본 브랜치가 `master`라서 대상이 그렇게 잡힌 것으로 보인다. 내용은 문제가 없어서 되돌리지 않고 `develop`을 같은 내용으로 맞췄다.
   - 다음 머지 요청을 만들 때 "Change branches"를 눌러 대상을 `develop`으로 바꾼다. `master`에는 12/22 마감 때 한 번만 합친다.
   - 합치면서 원격의 `feature/community`가 삭제됐다. 다음 작업은 `git switch develop`, `git pull` 뒤에 새 브랜치를 따서 시작한다.
+  - 12/21 확인. 맞춰 주셔서 감사합니다. 앞으로 대상을 `develop`으로 확인한다. `master`는 되돌리지 않기로 했다(이유는 아래 Y-4).
 - [ ] **S-9. 커뮤니티 화면 작은 수정 3개.** 급하지 않다.
   - `CommunityPostFormView.vue` 미리보기에서 플랭크가 "0kg × 45"로 나온다. `preview`의 운동 객체에 `is_hold: log.is_hold`를 넣으면 "45초"가 된다. API에는 값을 추가해 두었다.
   - `CommunityPostDetailView.vue`의 좋아요 버튼이 화면 너비만큼 늘어난다. 버튼에 `justify-self: start`를 주면 된다.
@@ -100,8 +101,14 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
   - 12/21 완료. 파일 6개를 넣고 실제 응답과 비교해 맞췄다. 목록은 `CONVENTIONS.md` 6절에 있다.
 - [x] **Y-3. pull한 뒤 마이그레이션 실행.** `exercises 0002_fill_names_ko`가 이미 import한 운동 데이터에 한글 이름 76개를 채운다. `FitLoop/backend`에서 `python manage.py migrate`를 실행한다.
   - 12/21 완료. 76개가 채워진 것을 확인했다.
+- [ ] **Y-4. `master`는 되돌리지 않고, 12/22에 `develop` → `master` 머지 요청만 한다.** 머지 요청 !1을 `git revert`로 되돌리면 안 된다. 시험해 보니 revert한 `master`에 마감 때 `develop`을 합치면 파일 227개 중 54개만 남았다. git이 프로젝트 커밋들을 이미 합쳐진 것으로 보고 다시 가져오지 않기 때문이다. 지금 `develop`이 !1의 merge 커밋을 이어받고 있어서, 마감 때 그대로 합치면 충돌 없이 된다. 성민님 AI가 `master`를 정리하자고 하면 이 항목을 보여 주세요. 자세한 내용은 `docs/TROUBLESHOOTING.md` 1번.
 
 ### 작업 기록
+
+- **2026-12-21** (`feature/docs-troubleshooting`, 트러블슈팅 정리)
+  - `docs/TROUBLESHOOTING.md` 추가: 발표의 트러블슈팅용으로 김유민이 겪은 문제 6개를 문제, 원인, 해결, 배운 점 순서로 정리했다(머지 요청 대상 실수와 revert 시험 결과, 마이그레이션 누락, 한글 운동명, 프로필 덮어쓰기, 플랭크 표시, 공유 문서 충돌).
+  - `README.md` "해결한 문제" 표에 위 내용을 한 줄씩 추가하고 상세 문서 링크를 달았다. 대체 운동, 출석, 대시보드 문제는 끝난 뒤 더 넣을 예정이라 주석은 남겼다.
+  - 코드와 마이그레이션 변경은 없다.
 
 - **2026-12-21** (`feature/community`, 한글 운동명)
   - `exercises/names_ko.py`에 `COMMON_EXERCISES` 76개의 한글 이름(`external_id` 기준)을 넣었다. 테스트가 `COMMON_EXERCISES`를 모두 덮는지 확인하므로, 목록에 운동을 추가하면 여기에도 이름을 넣어야 한다.
