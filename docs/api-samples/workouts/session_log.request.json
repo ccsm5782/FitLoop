@@ -1,0 +1,13 @@
+{
+  "planned_exercise_id": 901,
+  "satisfaction": 4,
+  "rpe": 8,
+  "pain_occurred": true,
+  "pain_area": "KNEE",
+  "note": "마지막 세트에서 무릎이 불편했음",
+  "sets": [
+    {"set_number": 1, "weight_kg": 60.0, "reps": 10, "completed": true},
+    {"set_number": 2, "weight_kg": 60.0, "reps": 10, "completed": true},
+    {"set_number": 3, "weight_kg": 60.0, "reps": 10, "completed": true}
+  ]
+}

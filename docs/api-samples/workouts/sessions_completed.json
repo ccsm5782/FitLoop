@@ -1,0 +1,80 @@
+[
+  {
+    "id": 120,
+    "workout_day_id": 57,
+    "title": "하체 근력",
+    "workout_date": "2026-12-16",
+    "started_at": "2026-12-16T18:30:00+09:00",
+    "ended_at": "2026-12-16T19:35:00+09:00",
+    "status": "COMPLETED",
+    "overall_rpe": 8,
+    "total_volume_kg": 6060.0,
+    "is_posted": false,
+    "exercise_logs": [
+      {
+        "id": 300,
+        "exercise": {
+          "id": 64,
+          "name_en": "Barbell Squat",
+          "name_ko": "바벨 스쿼트",
+          "equipment": "barbell",
+          "primary_muscles": ["quadriceps"],
+          "image_urls": ["/static/exercises/Barbell_Squat/0.jpg", "/static/exercises/Barbell_Squat/1.jpg"]
+        },
+        "satisfaction": 5,
+        "rpe": 8,
+        "pain_occurred": false,
+        "pain_area": null,
+        "completed_sets": 4,
+        "sets": [
+          {"set_number": 1, "weight_kg": 60.0, "reps": 10, "completed": true},
+          {"set_number": 2, "weight_kg": 60.0, "reps": 10, "completed": true},
+          {"set_number": 3, "weight_kg": 60.0, "reps": 8, "completed": true},
+          {"set_number": 4, "weight_kg": 60.0, "reps": 8, "completed": true}
+        ]
+      },
+      {
+        "id": 301,
+        "exercise": {
+          "id": 610,
+          "name_en": "Romanian Deadlift",
+          "name_ko": "루마니안 데드리프트",
+          "equipment": "barbell",
+          "primary_muscles": ["hamstrings"],
+          "image_urls": ["/static/exercises/Romanian_Deadlift/0.jpg", "/static/exercises/Romanian_Deadlift/1.jpg"]
+        },
+        "satisfaction": 3,
+        "rpe": 7,
+        "pain_occurred": false,
+        "pain_area": null,
+        "completed_sets": 3,
+        "sets": [
+          {"set_number": 1, "weight_kg": 50.0, "reps": 10, "completed": true},
+          {"set_number": 2, "weight_kg": 50.0, "reps": 10, "completed": true},
+          {"set_number": 3, "weight_kg": 50.0, "reps": 10, "completed": true}
+        ]
+      },
+      {
+        "id": 302,
+        "exercise": {
+          "id": 418,
+          "name_en": "Leg Press",
+          "name_ko": "레그 프레스",
+          "equipment": "machine",
+          "primary_muscles": ["quadriceps"],
+          "image_urls": ["/static/exercises/Leg_Press/0.jpg", "/static/exercises/Leg_Press/1.jpg"]
+        },
+        "satisfaction": 4,
+        "rpe": 9,
+        "pain_occurred": true,
+        "pain_area": "KNEE",
+        "completed_sets": 2,
+        "sets": [
+          {"set_number": 1, "weight_kg": 100.0, "reps": 12, "completed": true},
+          {"set_number": 2, "weight_kg": 100.0, "reps": 12, "completed": true},
+          {"set_number": 3, "weight_kg": 100.0, "reps": 10, "completed": false}
+        ]
+      }
+    ]
+  }
+]

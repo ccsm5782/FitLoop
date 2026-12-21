@@ -1,0 +1,63 @@
+from django.contrib.auth import get_user_model
+from rest_framework import status
+from rest_framework.test import APITestCase
+
+from .models import Exercise
+
+
+class ExerciseApiTests(APITestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="yumin", nickname="유민", password="fitloop1234!"
+        )
+        self.client.force_authenticate(self.user)
+        self.exercise = Exercise.objects.create(
+            external_id="Barbell_Squat",
+            name_en="Barbell Squat",
+            equipment="barbell",
+            primary_muscles=["quadriceps"],
+            image_paths=["Barbell_Squat/0.jpg", "Barbell_Squat/1.jpg"],
+        )
+
+    def test_list_requires_authentication(self):
+        self.client.force_authenticate(user=None)
+        response = self.client.get("/api/exercises/")
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_search_and_image_urls(self):
+        response = self.client.get("/api/exercises/?search=squat")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 1)
+        item = response.data["results"][0]
+        self.assertEqual(item["id"], self.exercise.id)
+        self.assertEqual(item["image_urls"][0], "/static/exercises/Barbell_Squat/0.jpg")
+
+    def test_detail(self):
+        response = self.client.get(f"/api/exercises/{self.exercise.id}/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["external_id"], "Barbell_Squat")
+
+
+class NamesKoTests(APITestCase):
+    def test_common_exercises_all_have_korean_name(self):
+        from workouts.selectors import COMMON_EXERCISES
+
+        from .names_ko import NAMES_KO
+
+        self.assertEqual(COMMON_EXERCISES - set(NAMES_KO), set())
+
+    def test_apply_names_ko_and_search(self):
+        from .names_ko import apply_names_ko
+
+        user = get_user_model().objects.create_user(username="yumin", nickname="유민", password="fitloop1234!")
+        self.client.force_authenticate(user)
+        Exercise.objects.create(external_id="Barbell_Squat", name_en="Barbell Squat")
+        Exercise.objects.create(external_id="Unknown_Move", name_en="Unknown Move")
+
+        self.assertEqual(apply_names_ko(Exercise), 1)
+        self.assertEqual(apply_names_ko(Exercise), 0)  # 이미 같은 값이면 다시 저장하지 않는다
+        self.assertEqual(Exercise.objects.get(external_id="Barbell_Squat").name_ko, "바벨 스쿼트")
+        self.assertFalse(Exercise.objects.get(external_id="Unknown_Move").name_ko)
+
+        response = self.client.get("/api/exercises/", {"search": "스쿼트"})
+        self.assertEqual([item["name_ko"] for item in response.data["results"]], ["바벨 스쿼트"])

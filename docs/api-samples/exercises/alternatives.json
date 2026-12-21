@@ -1,0 +1,57 @@
+[
+  {
+    "score": 14,
+    "exercise": {
+      "id": 418,
+      "name_en": "Leg Press",
+      "name_ko": "레그 프레스",
+      "equipment": "machine",
+      "primary_muscles": ["quadriceps"],
+      "image_urls": ["/static/exercises/Leg_Press/0.jpg", "/static/exercises/Leg_Press/1.jpg"]
+    }
+  },
+  {
+    "score": 14,
+    "exercise": {
+      "id": 310,
+      "name_en": "Hack Squat",
+      "name_ko": "핵 스쿼트",
+      "equipment": "machine",
+      "primary_muscles": ["quadriceps"],
+      "image_urls": ["/static/exercises/Hack_Squat/0.jpg", "/static/exercises/Hack_Squat/1.jpg"]
+    }
+  },
+  {
+    "score": 14,
+    "exercise": {
+      "id": 304,
+      "name_en": "Goblet Squat",
+      "name_ko": "고블릿 스쿼트",
+      "equipment": "kettlebells",
+      "primary_muscles": ["quadriceps"],
+      "image_urls": ["/static/exercises/Goblet_Squat/0.jpg", "/static/exercises/Goblet_Squat/1.jpg"]
+    }
+  },
+  {
+    "score": 14,
+    "exercise": {
+      "id": 231,
+      "name_en": "Dumbbell Lunges",
+      "name_ko": "덤벨 런지",
+      "equipment": "dumbbell",
+      "primary_muscles": ["quadriceps"],
+      "image_urls": ["/static/exercises/Dumbbell_Lunges/0.jpg", "/static/exercises/Dumbbell_Lunges/1.jpg"]
+    }
+  },
+  {
+    "score": 12,
+    "exercise": {
+      "id": 95,
+      "name_en": "Bodyweight Squat",
+      "name_ko": "맨몸 스쿼트",
+      "equipment": "body only",
+      "primary_muscles": ["quadriceps"],
+      "image_urls": ["/static/exercises/Bodyweight_Squat/0.jpg", "/static/exercises/Bodyweight_Squat/1.jpg"]
+    }
+  }
+]

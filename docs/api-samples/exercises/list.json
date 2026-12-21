@@ -1,0 +1,31 @@
+{
+  "count": 56,
+  "next": "http://127.0.0.1:8000/api/exercises/?search=squat&page=2",
+  "previous": null,
+  "results": [
+    {
+      "id": 64,
+      "name_en": "Barbell Squat",
+      "name_ko": "바벨 스쿼트",
+      "equipment": "barbell",
+      "primary_muscles": ["quadriceps"],
+      "image_urls": ["/static/exercises/Barbell_Squat/0.jpg", "/static/exercises/Barbell_Squat/1.jpg"]
+    },
+    {
+      "id": 304,
+      "name_en": "Goblet Squat",
+      "name_ko": "고블릿 스쿼트",
+      "equipment": "kettlebells",
+      "primary_muscles": ["quadriceps"],
+      "image_urls": ["/static/exercises/Goblet_Squat/0.jpg", "/static/exercises/Goblet_Squat/1.jpg"]
+    },
+    {
+      "id": 719,
+      "name_en": "Smith Machine Squat",
+      "name_ko": null,
+      "equipment": "machine",
+      "primary_muscles": ["quadriceps"],
+      "image_urls": ["/static/exercises/Smith_Machine_Squat/0.jpg", "/static/exercises/Smith_Machine_Squat/1.jpg"]
+    }
+  ]
+}

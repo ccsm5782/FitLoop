@@ -1,0 +1,6 @@
+{
+  "count": 42,
+  "next": "http://127.0.0.1:8000/api/community/posts/?page=2",
+  "previous": null,
+  "results": []
+}

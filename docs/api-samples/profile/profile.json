@@ -1,0 +1,17 @@
+{
+  "username": "fitminsu",
+  "nickname": "민수",
+  "birth_year": 2000,
+  "gender": "MALE",
+  "height_cm": "175.0",
+  "weight_kg": "72.4",
+  "goal": "HYPERTROPHY",
+  "level": "BEGINNER",
+  "days_per_week": 3,
+  "minutes_per_session": 60,
+  "location": "GYM",
+  "focus_muscles": ["quadriceps", "chest"],
+  "pain_areas": ["KNEE"],
+  "pain_note": "계단 내려갈 때 오른쪽 무릎이 가끔 시큰함",
+  "disclaimer_agreed_at": "2026-12-11T14:00:00+09:00"
+}
