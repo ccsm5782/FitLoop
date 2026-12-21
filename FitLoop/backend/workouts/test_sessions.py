@@ -188,3 +188,18 @@ class SessionCompleteTests(SessionTestCase):
         with patch("workouts.selectors.posted_session_ids", return_value={self.session_id}):
             self.assertEqual(self.client.get(COMPLETED_URL + "?unposted=true").data, [])
             self.assertTrue(self.client.get(COMPLETED_URL).data[0]["is_posted"])
+
+    def test_review_link_disappears_after_posting(self):
+        self.log(self.session_id)
+        self.complete(self.session_id)
+        url = f"/api/sessions/{self.session_id}/"
+        self.assertFalse(self.client.get(url).data["is_posted"])
+        post = {"workout_session": self.session_id, "title": "후기", "content": "완료"}
+        self.assertEqual(self.client.post("/api/community/posts/", post, format="json").status_code, 201)
+        self.assertTrue(self.client.get(url).data["is_posted"])
+
+    def test_hold_exercise_is_marked_in_logs(self):
+        self.assertFalse(self.log(self.session_id).data["is_hold"])
+        self.squat.force = "static"
+        self.squat.save()
+        self.assertTrue(self.log(self.session_id).data["is_hold"])

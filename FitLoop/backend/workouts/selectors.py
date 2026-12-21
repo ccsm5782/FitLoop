@@ -204,9 +204,7 @@ def workout_sessions(user):
 
 
 def posted_session_ids(user):
-    """커뮤니티에 후기로 올린 세션 id. community 앱이 아직 없으면 빈 집합."""
-    if not apps.is_installed("community"):
-        return set()
+    """커뮤니티에 후기로 올린 세션 id."""
     post_model = apps.get_model("community", "CommunityPost")
     return set(
         post_model.objects.filter(workout_session__user=user).values_list("workout_session_id", flat=True)
