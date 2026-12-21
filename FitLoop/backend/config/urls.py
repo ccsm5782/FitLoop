@@ -17,11 +17,16 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import include, path
 
+from replacements.views import AlternativesView, ReplaceView
+
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/auth/", include("accounts.urls")),
     path("api/profile/", include("profiles.urls")),
+    # 대체 운동 (replacements 앱). 주소는 명세서 10절에 맞춰 exercises·workout-days 아래에 둔다
+    path("api/exercises/<int:pk>/alternatives/", AlternativesView.as_view(), name="exercise-alternatives"),
+    path("api/workout-days/<int:pk>/replace/", ReplaceView.as_view(), name="workout-day-replace"),
     path("api/exercises/", include("exercises.urls")),
     path("api/", include("workouts.urls")),
     path("api/body-compositions/", include("bodymetrics.urls")),

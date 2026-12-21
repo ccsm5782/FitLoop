@@ -26,8 +26,8 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 | 다음 주 AI 조정 | 최성민 | 완료 |
 | 로그인, 운동 데이터·검색, 프로필 | 김유민 | 완료 |
 | 커뮤니티 | 김유민 | 완료 (후기·좋아요·댓글) |
-| 출석·Streak | 김유민 | 완료 (세는 방식은 S-11에서 정하기) |
-| 대체 운동 | 김유민 | develop에 없음 |
+| 출석·Streak | 김유민 | 완료 (`feature/attendance`, 아래 Y-5) |
+| 대체 운동 | 김유민 | 완료 (`feature/replacements`, 아래 Y-6) |
 | 대시보드 | 김유민 | develop에 없음 |
 | README, 데모 데이터 | 최성민 | 완료 (유민님 기능 부분은 S-6 필요) |
 | 전체 통합 테스트, master 병합 | 공동 | 12/22 마감 전 |
@@ -117,9 +117,19 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 - [ ] **Y-4. `master`는 되돌리지 않고, 12/22에 `develop` → `master` 머지 요청만 한다.** 머지 요청 !1을 `git revert`로 되돌리면 안 된다. 시험해 보니 revert한 `master`에 마감 때 `develop`을 합치면 파일 227개 중 54개만 남았다. git이 프로젝트 커밋들을 이미 합쳐진 것으로 보고 다시 가져오지 않기 때문이다. 지금 `develop`이 !1의 merge 커밋을 이어받고 있어서, 마감 때 그대로 합치면 충돌 없이 된다. 성민님 AI가 `master`를 정리하자고 하면 이 항목을 보여 주세요. 자세한 내용은 `docs/TROUBLESHOOTING.md` 1번.
 - [x] **Y-5. 출석 연결 확인과 완료 화면 문구.** `feature/attendance`가 develop에 합쳐지면 pull한 뒤 `python manage.py migrate`를 실행한다(`attendance 0001`). 성민님 `workouts.services.record_attendance`가 앱을 찾아 자동으로 부르므로 `workouts`는 고치지 않았다.
   - 필수 운동을 다 하지 않으면 `{"created": false, "current_streak": 0}`이 와서, `WorkoutSessionView.vue`에 "현재 0일 연속 운동 중이에요."가 나온다. `current_streak`이 0이면 "필수 운동을 모두 마치면 출석으로 인정돼요." 같은 문구로 바꿔 주면 좋겠다. 성민님 파일이라 고치지 않았다.
-  - 12/21 완료. "필수 운동을 모두 마친 날만 출석으로 기록돼요."로 바꿨다. 어제까지 출석했고 오늘 필수 운동을 빠뜨린 경우에는 연속 일수와 이 문구가 함께 나온다.
+- [ ] **Y-6. 대체 운동 연결 확인.** `feature/replacements`가 develop에 합쳐지면 pull한 뒤 `python manage.py migrate`를 실행한다(`replacements 0001`).
+  - 약속대로 `WorkoutSessionView.vue`의 `actions` 슬롯에 "대체 운동" 버튼과 모달을 넣었다(추가한 줄만, 기존 코드는 그대로). 교체하면 `load()`를 다시 부른다. 통증을 기록한 종목에는 "부담이 적은 운동으로 바꿔 보세요" 안내가 함께 나온다.
+  - 대체 후보 API에 선택 쿼리 `workout_day_id`를 추가했다. 주면 그날 이미 계획에 있는 운동을 후보에서 뺀다. 응답 모양은 샘플 그대로다. `CONVENTIONS.md`의 API 설명에 한 줄 넣어 주세요(샘플은 최성민 관리 규칙).
 
 ### 작업 기록
+
+- **2026-12-21** (`feature/replacements`, 대체 운동)
+  - 추가: `replacements` 앱. `ReplacementHistory`(user, workout_day `SET_NULL`, from_exercise, to_exercise, reason, pain_area, created_at), `ReplaceReason`(`NO_EQUIPMENT`/`PAIN`/`PREFERENCE`).
+  - API: `GET /api/exercises/{id}/alternatives/?reason=&pain_area=&workout_day_id=`(상위 5개), `POST /api/workout-days/{id}/replace/`(응답은 `PlannedExerciseSerializer`). 주소는 `config/urls.py`에 직접 넣어서 `workouts`·`exercises` 앱의 `urls.py`는 고치지 않았다.
+  - 후보 규칙(명세서 12절): 주동근이 하나 이상 겹치는 운동만, 점수 = 주동근 5 + 보조근 2(겹치는 수만큼) + 종류 2 + 동작 방식 1 + 선호 보정(만족도 평균 −3~+2, 자주 뺀 운동 최대 −2). 프로필의 수준·장소, 통증 부위(성민님 `is_risky` 규칙)로 거르고, 기구가 없어서 바꿀 때는 같은 기구를 뺀다. 점수가 같으면 `COMMON_EXERCISES`, 사진 있는 운동이 먼저다.
+  - 교체: id·순서는 그대로, 여러 번 바꿔도 `replaced_from`은 처음 계획한 운동, 원래 운동으로 되돌리면 `null`. 완료한 날, 같은 운동, 그날 이미 있는 운동은 400. `ExercisePreference`의 `replace_out_count`, `replace_in_count`도 올린다.
+  - 화면: `components/workout/ReplaceExerciseModal.vue`(사유 선택, 통증 부위, 후보 사진·이름, 안전 문구), `api/replacements.js`.
+  - 고친 공통 파일: `settings.py`(`replacements` 1줄), `config/urls.py`(2줄). 테스트 160개 통과(대체 운동 13개 추가), `npm run build` 통과. 실제 서버에서 로그인 → 후보 조회 → 교체 → 세션 새로고침을 API로 확인했다(바벨 스쿼트, 기구 없음 → 덤벨 스쿼트 등).
 
 - **2026-12-21** (`feature/attendance`, 출석·연속 운동일)
   - 추가: `attendance` 앱. `Attendance`(user, date, workout_day `SET_NULL`, achieved_at, `unique(user, date)`), `services.py`의 `record_attendance`, `current_streak`, `best_streak`, `required_exercises_done`.
