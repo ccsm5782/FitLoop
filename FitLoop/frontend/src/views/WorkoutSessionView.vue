@@ -80,7 +80,7 @@ onMounted(load)
       <section v-if="finished" class="card" role="status">
         <h2>운동을 완료했어요</h2>
         <p>총 볼륨 <strong>{{ session.total_volume_kg.toLocaleString() }}kg</strong> · 기록한 종목 {{ session.exercise_logs.length }}개<template v-if="session.overall_rpe"> · 전체 강도 {{ session.overall_rpe }}</template></p>
-        <p v-if="attendance?.current_streak">현재 {{ attendance.current_streak }}일 연속 운동 중이에요.</p>
+        <p v-if="attendance?.current_streak">계획한 운동을 {{ attendance.current_streak }}회 연속으로 지켰어요.</p>
         <p v-if="missedAttendance" class="muted">필수 운동을 모두 마친 날만 출석으로 기록돼요.</p>
         <div class="row">
           <!-- 후기는 운동 하나에 한 번만 쓸 수 있다 -->
