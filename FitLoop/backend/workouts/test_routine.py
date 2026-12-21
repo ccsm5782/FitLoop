@@ -1,0 +1,219 @@
+"""4주 루틴 생성, 현재 플랜, 오늘의 운동 테스트. GMS는 호출하지 않는다."""
+
+import copy
+from datetime import timedelta
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.utils import timezone
+from rest_framework.test import APITestCase
+
+from ai.exceptions import GMSTimeoutError
+from exercises.models import Exercise
+from profiles.models import UserProfile
+
+from .models import WorkoutDay, WorkoutPlan
+from .selectors import normalize_pain_areas, select_candidates
+
+GENERATE_URL = "/api/plans/generate/"
+CURRENT_URL = "/api/plans/current/"
+TODAY_URL = "/api/workouts/today/"
+
+
+def create_user(username="minsu", nickname="민수"):
+    return get_user_model().objects.create_user(username=username, nickname=nickname, password="fitloop1234!")
+
+
+def create_profile(user, **overrides):
+    data = {
+        "birth_year": 2000, "gender": "MALE", "height_cm": 175, "weight_kg": 72.4,
+        "goal": "HYPERTROPHY", "level": "BEGINNER", "days_per_week": 3, "minutes_per_session": 60,
+        "location": "GYM", "focus_muscles": ["chest"], "pain_areas": [], "pain_note": "",
+        "disclaimer_agreed_at": timezone.now(),
+    }
+    data.update(overrides)
+    return UserProfile.objects.create(user=user, **data)
+
+
+def create_exercise(external_id, **overrides):
+    data = {
+        "name_en": external_id.replace("_", " "), "level": "beginner", "category": "strength",
+        "mechanic": "compound", "equipment": "barbell", "primary_muscles": ["chest"],
+        "image_paths": [f"{external_id}/0.jpg", f"{external_id}/1.jpg"],
+    }
+    data.update(overrides)
+    return Exercise.objects.create(external_id=external_id, **data)
+
+
+def make_routine(exercise_ids, offsets=(0, 2, 4)):
+    return {
+        "title": "4주 근비대",
+        "weeks": [
+            {
+                "week_number": week,
+                "focus": f"{week}주차 목표",
+                "days": [
+                    {
+                        "day_offset": (week - 1) * 7 + offset,
+                        "title": "전신",
+                        "estimated_minutes": 60,
+                        "exercises": [
+                            {"exercise_id": pk, "sets": 3, "reps_min": 8, "reps_max": 12, "rest_seconds": 90, "note": "천천히"}
+                            for pk in exercise_ids
+                        ],
+                    }
+                    for offset in offsets
+                ],
+            }
+            for week in (1, 2, 3, 4)
+        ],
+    }
+
+
+class RoutineTestCase(APITestCase):
+    def setUp(self):
+        self.user = create_user()
+        self.client.force_authenticate(self.user)
+        self.exercises = [create_exercise(f"Lift_{i}") for i in range(4)]
+        self.routine = make_routine([e.id for e in self.exercises])
+        patcher = patch("workouts.services.GMSClient")
+        self.generate_json = patcher.start().return_value.generate_json
+        self.generate_json.return_value = self.routine
+        self.addCleanup(patcher.stop)
+
+
+class PlanGenerateTests(RoutineTestCase):
+    def test_creates_four_week_plan_starting_today(self):
+        create_profile(self.user)
+        res = self.client.post(GENERATE_URL)
+        self.assertEqual(res.status_code, 201, res.data)
+        today = timezone.localdate()
+        self.assertEqual(res.data["start_date"], today.isoformat())
+        self.assertEqual(res.data["end_date"], (today + timedelta(days=27)).isoformat())
+        self.assertEqual([w["week_number"] for w in res.data["weeks"]], [1, 2, 3, 4])
+        self.assertEqual(WorkoutDay.objects.count(), 12)
+        first_day = res.data["weeks"][0]["days"][0]
+        self.assertEqual(first_day["scheduled_date"], today.isoformat())
+        self.assertEqual([e["order"] for e in first_day["exercises"]], [1, 2, 3, 4])
+        self.assertEqual([e["is_required"] for e in first_day["exercises"]], [True, True, True, False])
+        self.assertEqual(res.data["weeks"][3]["days"][2]["scheduled_date"], (today + timedelta(days=25)).isoformat())
+
+    def test_profile_and_exercises_are_required(self):
+        res = self.client.post(GENERATE_URL)
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(res.data["detail"], "프로필을 먼저 작성해 주세요.")
+        create_profile(self.user)
+        Exercise.objects.all().delete()
+        self.assertEqual(self.client.post(GENERATE_URL).status_code, 400)
+        self.generate_json.assert_not_called()
+
+    def test_invalid_routines_are_never_saved(self):
+        create_profile(self.user)
+        unknown, duplicated, missing_week, reversed_reps, same_twice = (copy.deepcopy(self.routine) for _ in range(5))
+        unknown["weeks"][0]["days"][0]["exercises"][0]["exercise_id"] = 999999
+        duplicated["weeks"][1]["days"][1]["day_offset"] = 7
+        missing_week["weeks"][3]["week_number"] = 1
+        reversed_reps["weeks"][0]["days"][0]["exercises"][0]["reps_min"] = 20
+        same_twice["weeks"][2]["days"][0]["exercises"][1]["exercise_id"] = self.exercises[0].id
+        for bad in (unknown, duplicated, missing_week, reversed_reps, same_twice):
+            self.generate_json.return_value = bad
+            res = self.client.post(GENERATE_URL)
+            self.assertEqual(res.status_code, 503)
+            self.assertIn("detail", res.data)
+            self.assertFalse(WorkoutPlan.objects.exists())
+
+    def test_retries_once_with_the_problem(self):
+        create_profile(self.user)
+        bad = copy.deepcopy(self.routine)
+        bad["weeks"][0]["days"][0]["exercises"][0]["exercise_id"] = 999999
+        self.generate_json.side_effect = [bad, self.routine]
+        self.assertEqual(self.client.post(GENERATE_URL).status_code, 201)
+        self.assertEqual(self.generate_json.call_count, 2)
+        retry_messages = self.generate_json.call_args.kwargs["messages"]
+        self.assertIn("999999", retry_messages[-1]["content"])
+
+    def test_ai_failure_keeps_the_current_plan(self):
+        create_profile(self.user)
+        self.client.post(GENERATE_URL)
+        self.generate_json.side_effect = GMSTimeoutError("timeout")
+        res = self.client.post(GENERATE_URL)
+        self.assertEqual(res.status_code, 503)
+        self.assertEqual(res.data["detail"], GMSTimeoutError.user_message)
+        self.assertEqual(self.client.get(CURRENT_URL).status_code, 200)
+
+    def test_regenerating_archives_the_previous_plan(self):
+        create_profile(self.user)
+        first = self.client.post(GENERATE_URL).data["id"]
+        second = self.client.post(GENERATE_URL).data
+        self.assertEqual(second["generation_version"], 2)
+        self.assertEqual(WorkoutPlan.objects.get(pk=first).status, "ARCHIVED")
+        self.assertEqual(self.client.get(CURRENT_URL).data["id"], second["id"])
+
+    def test_prompt_has_no_account_information(self):
+        create_profile(self.user, pain_areas=["KNEE"])
+        self.client.post(GENERATE_URL)
+        prompt = str(self.generate_json.call_args.kwargs["messages"])
+        self.assertIn("KNEE", prompt)
+        self.assertNotIn(self.user.username, prompt)
+        self.assertNotIn(self.user.nickname, prompt)
+
+
+class PlanReadTests(RoutineTestCase):
+    def test_requires_authentication(self):
+        self.client.force_authenticate(user=None)
+        self.assertEqual(self.client.post(GENERATE_URL).status_code, 401)
+        self.assertEqual(self.client.get(CURRENT_URL).status_code, 401)
+        self.assertEqual(self.client.get(TODAY_URL).status_code, 401)
+
+    def test_no_plan(self):
+        self.assertEqual(self.client.get(CURRENT_URL).status_code, 404)
+        self.assertEqual(self.client.get(TODAY_URL).data, {"workout_day": None})
+
+    def test_today_and_rest_day(self):
+        create_profile(self.user)
+        self.client.post(GENERATE_URL)
+        day = self.client.get(TODAY_URL).data["workout_day"]
+        self.assertEqual(day["scheduled_date"], timezone.localdate().isoformat())
+        self.assertEqual(day["exercises"][0]["exercise"]["image_urls"][0], "/static/exercises/Lift_0/0.jpg")
+        self.assertIsNone(day["session_id"])
+        WorkoutDay.objects.filter(pk=day["id"]).delete()
+        self.assertEqual(self.client.get(TODAY_URL).data, {"workout_day": None})
+
+    def test_other_users_plan_is_hidden(self):
+        create_profile(self.user)
+        self.client.post(GENERATE_URL)
+        self.client.force_authenticate(create_user("other", "다른사람"))
+        self.assertEqual(self.client.get(CURRENT_URL).status_code, 404)
+        self.assertEqual(self.client.get(TODAY_URL).data, {"workout_day": None})
+
+    def test_plan_query_count_does_not_grow_with_days(self):
+        create_profile(self.user)
+        self.client.post(GENERATE_URL)
+        with self.assertNumQueries(5):
+            self.client.get(CURRENT_URL)
+
+
+class CandidateTests(APITestCase):
+    def names(self, **profile):
+        return {e.external_id for e in select_candidates(create_profile(create_user(), **profile))}
+
+    def test_level_and_location(self):
+        create_exercise("Barbell_Lift")
+        create_exercise("Pushup", equipment="body only")
+        create_exercise("Hard_Pushup", equipment="body only", level="expert")
+        create_exercise("Stretch", equipment="body only", category="stretching")
+        self.assertEqual(self.names(location="HOME"), {"Pushup"})
+
+    def test_pain_area_removes_risky_moves(self):
+        create_exercise("Dumbbell_Lunges", primary_muscles=["quadriceps"])
+        create_exercise("Leg_Press", primary_muscles=["quadriceps"])
+        create_exercise("Hard_Squat", primary_muscles=["quadriceps"], level="intermediate")
+        self.assertEqual(self.names(pain_areas=["무릎"], level="INTERMEDIATE"), {"Leg_Press"})
+
+    def test_minor_muscles_only_when_focused(self):
+        create_exercise("Wrist_Curl", primary_muscles=["forearms"])
+        create_exercise("Bench")
+        self.assertEqual(self.names(), {"Bench"})
+
+    def test_normalize_pain_areas(self):
+        self.assertEqual(normalize_pain_areas(["knee", "허리", "KNEE", "모르는값"]), ["KNEE", "LOWER_BACK"])

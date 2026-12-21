@@ -152,6 +152,12 @@ class WorkoutSession(models.Model):
 
     class Meta:
         ordering = ["-started_at", "-id"]
+        constraints = [
+            # 시작 버튼을 두 번 눌러도 진행 중인 세션은 하나만 생긴다
+            models.UniqueConstraint(
+                fields=["workout_day"], condition=models.Q(status="IN_PROGRESS"), name="unique_open_session_per_day"
+            ),
+        ]
 
     def __str__(self):
         return f"{self.workout_day} ({self.get_status_display()})"
@@ -197,3 +203,29 @@ class SetLog(models.Model):
 
     def __str__(self):
         return f"{self.set_number}세트 {self.weight_kg}kg x {self.reps}"
+
+
+# ----------------------------------------------------------------------
+# 선호도: User M:N Exercise
+# ----------------------------------------------------------------------
+
+
+class ExercisePreference(models.Model):
+    """만족도와 교체 이력을 누적하는 User M:N Exercise 중간 모델."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="exercise_preferences")
+    exercise = models.ForeignKey(Exercise, on_delete=models.CASCADE, related_name="preferences")
+    rating_avg = models.FloatField(default=0)
+    rating_count = models.PositiveIntegerField(default=0)
+    last_rating = models.PositiveSmallIntegerField(null=True, blank=True)
+    # 이 운동을 다른 운동으로 바꾼 횟수 / 다른 운동에서 이 운동으로 바꾼 횟수
+    replace_out_count = models.PositiveIntegerField(default=0)
+    replace_in_count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "exercise"], name="unique_preference_per_exercise"),
+        ]
+
+    def __str__(self):
+        return f"{self.user_id}: {self.exercise} {self.rating_avg:.1f}"
