@@ -4,10 +4,13 @@ from io import StringIO
 
 from django.contrib.auth import get_user_model
 from django.core.management import CommandError, call_command
+from django.utils import timezone
 from jsonschema import validate
 from rest_framework.test import APITestCase
 
 from ai.schemas import ROUTINE_RESPONSE_SCHEMA
+from attendance.models import Attendance
+from attendance.services import required_exercises_done
 from exercises.models import Exercise
 
 from .management.commands.seed_demo import DAYS, build_routine
@@ -50,6 +53,11 @@ class SeedDemoTests(APITestCase):
             self.assertEqual(len(completed), sessions)
             self.assertTrue(all(item["total_volume_kg"] > 0 and item["ended_at"] for item in completed))
             self.assertEqual(len(self.client.get("/api/body-compositions/").data), bodies)
+            attendances = Attendance.objects.filter(user__username=username).select_related("user", "workout_day")
+            self.assertEqual({str(item.date) for item in attendances}, {item["workout_date"] for item in completed})
+            for item in attendances:
+                self.assertTrue(required_exercises_done(item.user, item.workout_day))
+                self.assertEqual(timezone.localdate(item.achieved_at), item.date)
 
     def test_existing_demo_is_kept_without_reset(self):
         other = create_user()
