@@ -54,7 +54,7 @@ def adjust_next_week(user, plan):
     if summary is None:
         raise ValidationError({"detail": "이번 주에 완료한 운동이 없습니다. 운동을 완료한 뒤 조정해 주세요."})
 
-    intensity = decide_intensity(summary["completion_rate"], summary["average_rpe"])
+    intensity = decide_intensity(summary["completion_rate"], summary["average_rpe"], bool(summary["pain_areas"]))
     exclude_ids = {log.exercise_id for log in summary["pain_logs"]} | set(
         # 평균 0점대는 매우 불만족이라 다음 주에서 뺀다
         ExercisePreference.objects.filter(user=user, rating_count__gt=0, rating_avg__lt=1)
@@ -125,11 +125,11 @@ def summarize_week(user, week, today):
     }
 
 
-def decide_intensity(completion_rate, average_rpe):
-    """명세서 13절의 주간 강도 표."""
+def decide_intensity(completion_rate, average_rpe, had_pain=False):
+    """명세서 13절의 주간 강도 표. 통증이 있던 주에는 운동이 쉬웠어도 강도를 올리지 않는다."""
     if completion_rate < 60 or (average_rpe is not None and average_rpe >= 9):
         return "REDUCE"
-    if completion_rate >= 80 and average_rpe is not None and average_rpe <= 5:
+    if not had_pain and completion_rate >= 80 and average_rpe is not None and average_rpe <= 5:
         return "INCREASE"
     return "KEEP"
 
