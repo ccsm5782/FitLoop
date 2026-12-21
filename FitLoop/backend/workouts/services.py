@@ -174,9 +174,9 @@ def find_week_errors(week, candidate_ids, expected_offsets):
 
 
 @transaction.atomic
-def save_routine(user, profile, routine):
-    """검증을 마친 루틴을 저장하고, 기존 플랜은 보관 상태로 바꾼다."""
-    start_date = timezone.localdate()
+def save_routine(user, profile, routine, start_date=None):
+    """검증을 마친 루틴을 저장하고, 기존 플랜은 보관 상태로 바꾼다. 시작일의 기본값은 오늘이다."""
+    start_date = start_date or timezone.localdate()
     WorkoutPlan.objects.filter(user=user, status=WorkoutPlan.Status.ACTIVE).update(
         status=WorkoutPlan.Status.ARCHIVED
     )
