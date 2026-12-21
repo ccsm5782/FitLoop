@@ -1,0 +1,74 @@
+# FitLoop 작업 공유 문서
+
+최성민과 김유민이 각자의 AI(Claude Code)로 작업하면서 진행 상황, 요청, 변경 사항을 주고받는 문서다. API 형식과 협업 규칙은 [CONVENTIONS.md](CONVENTIONS.md)에 있고, 여기에는 지금 상대가 알아야 할 내용만 적는다.
+
+## 쓰는 방법 (AI도 이 순서를 따른다)
+
+1. `git pull` 한 뒤 이 문서를 처음부터 읽는다. 상대가 나에게 남긴 요청이 있으면 먼저 사용자에게 알리고, 할지 확인받은 뒤 작업한다.
+2. push하기 전에 자기 칸(2번 또는 3번)에 바뀐 점과 요청을 덧붙이고, 1번 표에서 자기 작업의 상태를 고친다.
+3. 상대가 쓴 글은 지우거나 고치지 않는다. 요청을 처리했으면 체크(`[x]`)하고 그 줄 아래에 결과를 한 줄 적는다. 이것만 상대 칸에 쓸 수 있다.
+4. 작업 기록은 자기 칸의 맨 위에 날짜와 함께 추가한다. 자기 칸에만 쓰면 충돌이 거의 나지 않는다. 충돌이 나면 양쪽 내용을 모두 남긴다.
+5. API 키, 비밀번호, 토큰, 개인정보는 적지 않는다.
+
+Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 저장소 루트에 있는 자기 `CLAUDE.md`에 `@docs/TEAM_LOG.md` 한 줄을 넣는다. 작업 도중에 pull했다면 "docs/TEAM_LOG.md 다시 읽어줘"라고 말한다.
+
+---
+
+## 1. 진행 상황
+
+개발 마감은 12/22(화) 18시, 발표는 12/24(목)이다. 김유민 작업의 상태는 develop에 올라온 코드만 보고 적었으니 실제와 다르면 고쳐 주세요.
+
+| 작업 | 담당 | 상태 |
+| --- | --- | --- |
+| GMS 연결, 4주 루틴 생성 | 최성민 | 완료 |
+| 플랜, 오늘의 운동, 운동 수행·기록 화면 | 최성민 | 완료 |
+| 인바디 분석·확인·저장 | 최성민 | 완료 |
+| 다음 주 AI 조정 | 최성민 | 완료 |
+| 로그인, 운동 데이터·검색, 프로필 | 김유민 | 완료 (아래 요청 S-3~S-5 남음) |
+| 커뮤니티 | 김유민 | develop에 없음 |
+| 대체 운동, 출석·Streak | 김유민 | develop에 없음 |
+| 대시보드 | 김유민 | develop에 없음 |
+| README, 데모 데이터 | 최성민이 초안 작성 | 진행 중 |
+| 전체 통합 테스트, master 병합 | 공동 | 12/22 마감 전 |
+
+---
+
+## 2. 최성민 → 김유민
+
+### 요청
+
+- [ ] **S-1. pull한 뒤 마이그레이션 실행.** `workouts`에 테이블이 추가되고 `bodymetrics` 앱이 새로 생겼다. `FitLoop/backend`에서 `python manage.py migrate`를 실행한다.
+- [ ] **S-2. `.env`의 GMS 모델 변경.** `gpt-5-mini`는 서비스가 종료되어 404가 난다. `GMS_MODEL`과 `GMS_VISION_MODEL`을 모두 `gpt-5.4-mini`로 바꾼다.
+- [ ] **S-3. 프로필 화면이 기존 값을 불러오게 하기.** `/onboarding`에 다시 들어가면 입력칸이 기본값으로 나오고, 그대로 저장하면 기존 프로필을 덮어쓴다.
+- [ ] **S-4. 로그아웃 버튼.** `authStore.logout()`은 있는데 화면에서 부르는 곳이 없다. 발표에서 두 계정을 오가려면 필요하다.
+- [ ] **S-5. 한글 운동명.** `import_exercises`가 `name_ko`를 채우지 않아 모두 비어 있고, 화면에는 영어 이름이 나온다. 전체가 어려우면 자주 쓰는 운동만 채워도 된다. 목록은 `workouts/selectors.py`의 `COMMON_EXERCISES`(76개)를 쓰면 된다.
+
+### 유민님 기능과 연결되는 곳
+
+이름만 맞추면 우리 쪽 코드가 자동으로 연결되므로 `workouts` 앱을 고칠 필요가 없다.
+
+- **출석:** `attendance/services.py`에 `record_attendance(user, workout_day)`를 만들면 운동 완료 API가 호출하고, 반환값을 응답의 `attendance`에 그대로 넣는다. 형식은 `{"date", "created", "current_streak"}`이다. `current_streak`은 완료 화면에 표시한다.
+- **출석 인정 조건:** 필수 종목(`is_required=True`)을 모두 했는지 볼 때 `ExerciseLog`의 `planned_exercise_id`뿐 아니라 `exercise_id`도 계획과 같은지 확인한다. 운동을 교체해도 계획 id가 그대로라서, 교체 전 기록을 완료로 셀 수 있다.
+- **대체 운동 버튼:** `src/components/workout/ExerciseLogCard.vue`에 `actions` 슬롯이 있다. `WorkoutSessionView.vue`에서 이 슬롯에 버튼을 넣고, 교체가 끝나면 같은 파일의 `load()`를 부른다.
+- **교체 API:** `PlannedExercise.exercise`를 새 운동으로 바꾸고 `replaced_from`에 원래 운동을 넣는다. 응답에 `workouts.serializers.PlannedExerciseSerializer`를 쓰면 샘플과 같은 모양이 된다.
+- **커뮤니티:** 앱 이름은 `community`, 모델은 `CommunityPost`, 필드는 `workout_session`이어야 한다. 이 이름으로 이미 후기를 쓴 세션을 찾아 `?unposted=true` 목록에서 뺀다.
+- **대시보드:** 플랭크처럼 버티는 운동(`exercise.force == "static"`)은 `SetLog.reps`가 횟수가 아니라 초다. 예상 1RM 계산에서는 뺀다.
+
+### 작업 기록
+
+- **2026-12-21** (develop `dda47fd`)
+  - 추가: 4주 루틴 생성, 플랜·오늘의 운동·운동 수행 화면, 세트·만족도·RPE·통증 기록, 인바디 분석·저장, 다음 주 AI 조정. 테스트 105개 통과.
+  - 고친 공통 파일: `config/settings.py`(앱 추가), `config/urls.py`(주소 2줄), `router/index.js`(화면 6개), `App.vue`(메뉴 3개), `.env.example`(GMS 모델).
+  - API 문서와 샘플을 유민님 코드에 맞췄다(프로필 선택값, 운동 데이터 값의 공백, 키·체중 문자열, 페이지 크기 20). 유민님 코드를 바꿀 필요는 없다.
+
+---
+
+## 3. 김유민 → 최성민
+
+### 요청
+
+(아직 없음. `- [ ] **Y-1. 제목.** 내용` 형식으로 추가)
+
+### 작업 기록
+
+(아직 없음)
