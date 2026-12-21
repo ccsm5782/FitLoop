@@ -6,12 +6,19 @@ import SignupView from '@/views/SignupView.vue'
 import OnboardingView from '@/views/OnboardingView.vue'
 import ExerciseListView from '@/views/ExerciseListView.vue'
 import ExerciseDetailView from '@/views/ExerciseDetailView.vue'
+import CommunityListView from '@/views/CommunityListView.vue'
+import CommunityPostFormView from '@/views/CommunityPostFormView.vue'
+import CommunityPostDetailView from '@/views/CommunityPostDetailView.vue'
 
 
 const routes = [
   { path: '/onboarding', name: 'onboarding', component: OnboardingView, meta: { requiresAuth: true } },
   { path: '/exercises', name: 'exercise-list', component: ExerciseListView, meta: { requiresAuth: true } },
   { path: '/exercises/:id', name: 'exercise-detail', component: ExerciseDetailView, meta: { requiresAuth: true } },
+  { path: '/community', name: 'community', component: CommunityListView, meta: { requiresAuth: true } },
+  { path: '/community/new', name: 'community-new', component: CommunityPostFormView, meta: { requiresAuth: true } },
+  { path: '/community/:id', name: 'community-detail', component: CommunityPostDetailView, meta: { requiresAuth: true } },
+  { path: '/community/:id/edit', name: 'community-edit', component: CommunityPostFormView, meta: { requiresAuth: true } },
   {
     path: '/',
     name: 'home',
