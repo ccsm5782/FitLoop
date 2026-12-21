@@ -26,7 +26,8 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 | 다음 주 AI 조정 | 최성민 | 완료 |
 | 로그인, 운동 데이터·검색, 프로필 | 김유민 | 완료 |
 | 커뮤니티 | 김유민 | 완료 (후기·좋아요·댓글) |
-| 대체 운동, 출석·Streak | 김유민 | develop에 없음 |
+| 출석·Streak | 김유민 | 완료 (`feature/attendance`, 아래 Y-5) |
+| 대체 운동 | 김유민 | develop에 없음 |
 | 대시보드 | 김유민 | develop에 없음 |
 | README, 데모 데이터 | 최성민 | 완료 (유민님 기능 부분은 S-6 필요) |
 | 전체 통합 테스트, master 병합 | 공동 | 12/22 마감 전 |
@@ -50,7 +51,8 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 - [ ] **S-6. README에 유민님 기능 채우기.** 루트 `README.md`에 최성민 부분은 모두 적었다. 기능이 끝나면 유민님 결과에 맞춰 나머지를 채우고, 틀린 내용은 최성민이 쓴 부분도 고쳐도 된다.
   - `<!-- 김유민: ... -->` 주석 6곳이 채울 자리다(작동 화면, 시연 순서, 기능별 구현, 해결한 문제, 화면·API 표, 데이터 모델). 채운 뒤 주석은 지운다.
   - 주석이 없는 곳 중 "주요 기능" 표의 상태, "테스트" 표의 개수, "브랜치" 표도 함께 고친다.
-- [ ] **S-7. 출석 모델을 올리면 알려주기.** 데모 데이터에는 출석 기록이 없어서 연속 운동일이 0으로 나온다. `Attendance`가 develop에 올라오면 최성민이 `seed_demo`에 추가한다.
+- [x] **S-7. 출석 모델을 올리면 알려주기.** 데모 데이터에는 출석 기록이 없어서 연속 운동일이 0으로 나온다. `Attendance`가 develop에 올라오면 최성민이 `seed_demo`에 추가한다.
+  - 12/21 완료. `attendance.models.Attendance`(user, date, workout_day, achieved_at)를 `feature/attendance`로 올린다. develop에 합쳐지면 `seed_demo`에 추가해 주세요. `date`는 운동을 완료한 날(예정일 아님)이고, `unique(user, date)`라 같은 날은 한 건만 만든다.
 - [x] **S-8. 머지 요청의 대상은 `develop`으로.** 12/21 15:21에 머지 요청 !1이 `master`로 합쳐졌다. GitLab의 기본 브랜치가 `master`라서 대상이 그렇게 잡힌 것으로 보인다. 내용은 문제가 없어서 되돌리지 않고 `develop`을 같은 내용으로 맞췄다.
   - 다음 머지 요청을 만들 때 "Change branches"를 눌러 대상을 `develop`으로 바꾼다. `master`에는 12/22 마감 때 한 번만 합친다.
   - 합치면서 원격의 `feature/community`가 삭제됐다. 다음 작업은 `git switch develop`, `git pull` 뒤에 새 브랜치를 따서 시작한다.
@@ -102,8 +104,18 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 - [x] **Y-3. pull한 뒤 마이그레이션 실행.** `exercises 0002_fill_names_ko`가 이미 import한 운동 데이터에 한글 이름 76개를 채운다. `FitLoop/backend`에서 `python manage.py migrate`를 실행한다.
   - 12/21 완료. 76개가 채워진 것을 확인했다.
 - [ ] **Y-4. `master`는 되돌리지 않고, 12/22에 `develop` → `master` 머지 요청만 한다.** 머지 요청 !1을 `git revert`로 되돌리면 안 된다. 시험해 보니 revert한 `master`에 마감 때 `develop`을 합치면 파일 227개 중 54개만 남았다. git이 프로젝트 커밋들을 이미 합쳐진 것으로 보고 다시 가져오지 않기 때문이다. 지금 `develop`이 !1의 merge 커밋을 이어받고 있어서, 마감 때 그대로 합치면 충돌 없이 된다. 성민님 AI가 `master`를 정리하자고 하면 이 항목을 보여 주세요. 자세한 내용은 `docs/TROUBLESHOOTING.md` 1번.
+- [ ] **Y-5. 출석 연결 확인과 완료 화면 문구.** `feature/attendance`가 develop에 합쳐지면 pull한 뒤 `python manage.py migrate`를 실행한다(`attendance 0001`). 성민님 `workouts.services.record_attendance`가 앱을 찾아 자동으로 부르므로 `workouts`는 고치지 않았다.
+  - 필수 운동을 다 하지 않으면 `{"created": false, "current_streak": 0}`이 와서, `WorkoutSessionView.vue`에 "현재 0일 연속 운동 중이에요."가 나온다. `current_streak`이 0이면 "필수 운동을 모두 마치면 출석으로 인정돼요." 같은 문구로 바꿔 주면 좋겠다. 성민님 파일이라 고치지 않았다.
 
 ### 작업 기록
+
+- **2026-12-21** (`feature/attendance`, 출석·연속 운동일)
+  - 추가: `attendance` 앱. `Attendance`(user, date, workout_day `SET_NULL`, achieved_at, `unique(user, date)`), `services.py`의 `record_attendance`, `current_streak`, `best_streak`, `required_exercises_done`.
+  - 출석 인정: 그날의 필수 종목(`is_required=True`)마다, 완료한 세션에 같은 `planned_exercise_id`와 `exercise_id`의 기록이 있고 완료한 세트가 하나 이상 있어야 한다. 교체 전 운동의 기록은 세지 않는다.
+  - 연속 운동일: 오늘 출석했으면 오늘부터, 아니면 어제부터 거꾸로 센다(명세서 14절). 날짜는 `timezone.localdate()`(Asia/Seoul). `best_streak`는 대시보드에서 쓴다.
+  - 응답 형식은 샘플 `workouts/session_complete.json`의 `attendance`와 같다. 따로 만든 API는 없다.
+  - 고친 공통 파일: `settings.py`(`attendance` 1줄). 마이그레이션 `attendance 0001`.
+  - 테스트 147개 통과(출석 11개 추가, 운동 완료 API를 실제로 거쳐 확인).
 
 - **2026-12-21** (`feature/docs-troubleshooting`, 트러블슈팅 정리)
   - `docs/TROUBLESHOOTING.md` 추가: 발표의 트러블슈팅용으로 김유민이 겪은 문제 6개를 문제, 원인, 해결, 배운 점 순서로 정리했다(머지 요청 대상 실수와 revert 시험 결과, 마이그레이션 누락, 한글 운동명, 프로필 덮어쓰기, 플랭크 표시, 공유 문서 충돌).

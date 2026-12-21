@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "workouts",
     "bodymetrics",
     "community",
+    "attendance",
 ]
 
 MIDDLEWARE = [
