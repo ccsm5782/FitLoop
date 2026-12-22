@@ -156,6 +156,8 @@ def calendar(user, month, today=None):
     - moved: 그날 계획을 다른 날에 했다 (done_on에 한 날)
     - planned: 오늘이거나 앞으로 할 계획
     - missed: 지난 계획인데 하지 않았다
+
+    plan은 지금 플랜의 기간이다. 기록이 없는 날이 쉬는 날인지, 플랜이 없거나 끝난 날인지 화면이 구분한다.
     """
     today = today or timezone.localdate()
     first = month.replace(day=1)
@@ -192,7 +194,13 @@ def calendar(user, month, today=None):
                 for item in sessions[date]
             ],
         })
-    return {"month": first.strftime("%Y-%m"), "today": today.isoformat(), "days": days}
+    plan = WorkoutPlan.objects.filter(user=user, status=WorkoutPlan.Status.ACTIVE).values("start_date", "end_date").first()
+    return {
+        "month": first.strftime("%Y-%m"),
+        "today": today.isoformat(),
+        "days": days,
+        "plan": plan and {"start_date": plan["start_date"].isoformat(), "end_date": plan["end_date"].isoformat()},
+    }
 
 
 def summary(user, period="30d"):

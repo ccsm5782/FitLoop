@@ -1,7 +1,7 @@
+from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from rest_framework import serializers
 
-from accounts.serializers import UserSerializer
 from attendance.services import current_streak
 from workouts.models import WorkoutSession
 
@@ -9,10 +9,19 @@ from .models import Comment, CommunityPost
 from .services import build_routine_snapshot, public_snapshot
 
 
+class AuthorSerializer(serializers.ModelSerializer):
+    """다른 사람에게 보이는 작성자. 로그인 아이디(username)는 비밀번호 대입에 쓰일 수 있어 보내지 않는다."""
+
+    class Meta:
+        model = get_user_model()
+        fields = ("id", "nickname")
+        read_only_fields = fields
+
+
 class PostSerializer(serializers.ModelSerializer):
     """목록·상세·작성·수정 응답에 같은 모양을 쓴다."""
 
-    author = UserSerializer(read_only=True)
+    author = AuthorSerializer(read_only=True)
     workout_session_id = serializers.IntegerField(read_only=True, allow_null=True)
     routine_snapshot = serializers.SerializerMethodField()
     like_count = serializers.IntegerField(read_only=True)
@@ -88,7 +97,7 @@ class PostUpdateSerializer(serializers.ModelSerializer):
 
 
 class CommentSerializer(serializers.ModelSerializer):
-    author = UserSerializer(read_only=True)
+    author = AuthorSerializer(read_only=True)
     post_id = serializers.IntegerField(read_only=True)
     content = serializers.CharField(max_length=500)
 

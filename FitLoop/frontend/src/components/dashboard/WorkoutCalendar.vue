@@ -169,6 +169,15 @@ const isToday = computed(() => selected.value === data.value?.today)
             <span><strong>{{ detail.workout_day.title }}</strong> 계획을 하지 않았어요.</span>
           </p>
         </template>
+        <!-- 기록이 없는 날: 플랜이 없거나 끝났으면 쉬는 날이 아니라 플랜을 만들라고 안내한다 -->
+        <p v-else-if="selected && !data.plan" class="line">
+          <span class="muted">아직 플랜이 없어서 운동할 날이 없어요.</span>
+          <RouterLink class="link" to="/plans">플랜 만들기</RouterLink>
+        </p>
+        <p v-else-if="selected && selected > data.plan.end_date" class="line">
+          <span class="muted">{{ dateLabel(data.plan.end_date) }}에 플랜이 끝났어요.</span>
+          <RouterLink class="link" to="/plans">새 플랜 만들기</RouterLink>
+        </p>
         <p v-else-if="selected" class="line muted">{{ dateLabel(selected) }}은 쉬는 날이에요.</p>
         <p v-else class="line muted">이 달에는 계획이나 운동 기록이 없어요.</p>
       </div>

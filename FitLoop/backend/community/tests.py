@@ -145,6 +145,18 @@ class PostReadUpdateDeleteTests(CommunityTestBase):
         self.assertEqual(item["comment_count"], 1)
         self.assertFalse(item["is_liked"])
 
+    def test_author_has_no_login_id(self):
+        # 로그인 아이디는 비밀번호 대입에 쓰일 수 있어 다른 사람에게 보내지 않는다
+        Comment.objects.create(post_id=self.post_id, author=self.me, content="멋져요")
+        self.client.force_authenticate(self.other)
+        authors = [
+            self.client.get(POSTS).data["results"][0]["author"],
+            self.client.get(f"{POSTS}{self.post_id}/").data["author"],
+            self.client.get(f"{POSTS}{self.post_id}/comments/").data[0]["author"],
+        ]
+        for author in authors:
+            self.assertEqual(author, {"id": self.me.id, "nickname": "유민"})
+
     def test_author_streak_is_counted_once_per_author(self):
         CommunityPost.objects.create(author=self.me, title="두 번째", content="완료")
         CommunityPost.objects.create(author=self.other, title="성민 후기", content="완료")
