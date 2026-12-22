@@ -7,6 +7,7 @@ import logging
 
 from django.db import transaction
 from django.db.models import F, Max
+from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from ai.client import GMSClient
@@ -241,3 +242,42 @@ def check_editable(workout_day):
         raise ValidationError({"detail": "지난 플랜의 운동은 바꿀 수 없어요."})
     if workout_day.status == WorkoutDay.Status.COMPLETED:
         raise ValidationError({"detail": "이미 완료한 운동은 바꿀 수 없어요."})
+
+
+# ----------------------------------------------------------------------
+# 쉬는 날에 다음 운동을 오늘로 당기기
+# ----------------------------------------------------------------------
+
+
+@transaction.atomic
+def move_to_today(workout_day):
+    """쉬는 날에 이번 주의 가장 가까운 다음 운동을 오늘로 옮긴다. 원래 날짜는 쉬는 날이 된다. (운동일, 원래 날짜)
+
+    운동일의 날짜만 바꾸므로 오늘의 운동, 운동 시작, 출석과 연속 기록, 달력, 다음 주 조정이 모두
+    오늘 계획한 운동으로 센다.
+    """
+    today = timezone.localdate()
+    plan = workout_day.week.plan
+    if plan.status != WorkoutPlan.Status.ACTIVE:
+        raise ValidationError({"detail": "지난 플랜의 운동은 옮길 수 없어요."})
+    if workout_day.status != WorkoutDay.Status.PLANNED:
+        raise ValidationError({"detail": "이미 시작했거나 끝낸 운동은 옮길 수 없어요."})
+    if workout_day.scheduled_date <= today:
+        raise ValidationError({"detail": "앞으로 할 운동만 오늘로 당길 수 있어요."})
+    days = WorkoutDay.objects.filter(week__plan=plan)
+    if days.filter(scheduled_date=today).exists():
+        raise ValidationError({"detail": "오늘 할 운동이 이미 있어요."})
+    # 다음 주 운동을 당기면 주차별 완료율과 다음 주 조정이 어긋나서 이번 주 안에서만 옮긴다
+    if workout_day.week.week_number != (today - plan.start_date).days // 7 + 1:
+        raise ValidationError({"detail": "이번 주 운동만 오늘로 당길 수 있어요."})
+    # 운동 순서(예: 하체 → 상체)가 바뀌지 않도록 가장 가까운 다음 운동만 당긴다
+    if days.filter(scheduled_date__gt=today, scheduled_date__lt=workout_day.scheduled_date).exists():
+        raise ValidationError({"detail": "가장 가까운 다음 운동만 오늘로 당길 수 있어요."})
+    original = workout_day.scheduled_date
+    # 버튼을 두 번 눌러도 한 번만 옮긴다
+    moved = WorkoutDay.objects.filter(
+        pk=workout_day.pk, status=WorkoutDay.Status.PLANNED, scheduled_date=original
+    ).update(scheduled_date=today)
+    if not moved:
+        raise ValidationError({"detail": "이미 옮긴 운동이에요. 오늘의 운동을 다시 불러와 주세요."})
+    return workout_day, original
