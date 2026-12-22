@@ -274,6 +274,9 @@ def start_session(user, workout_day):
         raise ValidationError({"detail": "지난 플랜의 운동은 시작할 수 없습니다."})
     if workout_day.status == WorkoutDay.Status.COMPLETED:
         raise ValidationError({"detail": "이미 완료한 운동입니다."})
+    # 지난 날의 운동은 늦게 해도 출석으로 치므로 막지 않고, 오늘보다 뒤인 날만 막는다
+    if workout_day.scheduled_date > timezone.localdate():
+        raise ValidationError({"detail": "아직 운동할 날이 아닙니다. 예정된 날에 시작해 주세요."})
     session, created = WorkoutSession.objects.get_or_create(
         user=user, workout_day=workout_day, status=WorkoutSession.Status.IN_PROGRESS
     )

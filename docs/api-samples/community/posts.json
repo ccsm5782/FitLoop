@@ -54,6 +54,7 @@
       "like_count": 14,
       "comment_count": 1,
       "is_liked": true,
+      "author_streak": 2,
       "created_at": "2026-12-16T20:10:00+09:00",
       "updated_at": "2026-12-16T20:10:00+09:00"
     }

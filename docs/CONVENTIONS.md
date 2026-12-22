@@ -159,7 +159,7 @@ id와 숫자는 모두 예시다. 운동 id는 import한 데이터에 따라 PC�
 | 파일 | API |
 | --- | --- |
 | `workouts/plan.json` | `POST /api/plans/generate/` (201), `GET /api/plans/current/` (없으면 404), `POST /api/plans/{id}/adjust-next-week/` (다음 주 조정). 실제 응답은 4주 전체이고 샘플은 2주만 적었다 |
-| `workouts/session_detail.json` | `POST /api/workout-days/{id}/start/` (새로 시작 201, 이어하기 200), `GET /api/sessions/{id}/` (화면 새로고침용) |
+| `workouts/session_detail.json` | `POST /api/workout-days/{id}/start/` (새로 시작 201, 이어하기 200, 오늘보다 뒤인 날·완료한 날·지난 플랜은 400), `GET /api/sessions/{id}/` (화면 새로고침용) |
 | `workouts/session_log.request.json`, `workouts/session_log.json` | `POST /api/sessions/{id}/logs/` (같은 종목을 다시 보내면 덮어쓴다) |
 | `body/extract.json` | `POST /api/body-compositions/extract/` (multipart `image`). 저장은 하지 않고 읽은 값만 준다. 못 읽은 값은 null. 부위별 근육은 다섯 부위가 모두 있고 부위마다 `kg`, `level` |
 
@@ -168,7 +168,7 @@ id와 숫자는 모두 예시다. 운동 id는 import한 데이터에 따라 PC�
 | 파일 | API |
 | --- | --- |
 | `community/posts.json` | `GET /api/community/posts/` (20개씩, `?mine=true`면 내 글만). `show_set_details`가 false면 `sets`는 null |
-| `community/post.request.json`, `community/post.json` | `POST /api/community/posts/` (201), `GET`·`PATCH /api/community/posts/{id}/`. 수정은 제목, 본문, `show_set_details`만 가능 |
+| `community/post.request.json`, `community/post.json` | `POST /api/community/posts/` (201), `GET`·`PATCH /api/community/posts/{id}/`. 수정은 제목, 본문, `show_set_details`만 가능. `author_streak`은 작성자의 연속 운동 횟수(정수, 목록에도 있음) |
 | `community/like.json` | `PUT`·`DELETE /api/community/posts/{id}/like/` |
 | `community/comment.request.json`, `community/comments.json` | `GET /api/community/posts/{id}/comments/` (배열, 오래된 순). `POST`와 `PATCH /api/community/comments/{id}/`는 배열의 한 항목과 같은 모양 |
 | `dashboard/summary.json` | `GET /api/dashboard/summary/?period=7d\|30d\|90d` (기본 30d, 그 외 400). `completion_rate`는 계획이 없으면 null, `streak`은 쉬는 날을 뺀 횟수, `body_composition`의 `latest`는 기록이 없으면, `change`는 기록이 두 개보다 적으면 null. 샘플은 목록을 줄여 적었다 |
