@@ -9,7 +9,15 @@ from django.utils import timezone
 from bodymetrics.models import BodyComposition
 from exercises.models import Exercise
 
-from .models import ExerciseLog, PainArea, PlannedExercise, WorkoutDay, WorkoutPlan, WorkoutSession
+from .models import (
+    ExerciseLog,
+    ExercisePreference,
+    PainArea,
+    PlannedExercise,
+    WorkoutDay,
+    WorkoutPlan,
+    WorkoutSession,
+)
 
 # ----------------------------------------------------------------------
 # AI에 보낼 후보 운동
@@ -26,6 +34,11 @@ GYM_EQUIPMENT = {
     "body only", "e-z curl bar", "exercise ball", "medicine ball",
 }
 HOME_EQUIPMENT = {"body only", "bands", "kettlebells", "dumbbell"}
+
+# 만족도 평균이 이 점수보다 낮으면(0점대 = 매우 불만족) 계획에서 뺀다
+DISLIKED_RATING = 1
+# 새 4주 루틴은 몇 번의 낮은 점수로 운동이 빠지지 않게, 평가가 이만큼 쌓인 운동만 뺀다
+NEW_ROUTINE_MIN_RATINGS = 5
 
 # 통증 부위별로 후보에서 빼는 동작(운동 이름에 포함된 단어)과 부담이 큰 근육.
 # 의료 판단이 아니라 무리한 동작을 피하기 위한 보수적인 규칙이다.
@@ -152,6 +165,18 @@ def body_summary(user):
     if levels:
         parts.append("부위별 근육 " + ", ".join(levels))
     return ", ".join(parts)
+
+
+def disliked_exercise_ids(user, min_ratings=1):
+    """만족도 평균이 1점 미만인 운동 id. min_ratings번 이상 평가한 운동만 센다.
+
+    다음 주 조정은 한 번만 평가해도 빼고, 새 4주 루틴은 NEW_ROUTINE_MIN_RATINGS번 쌓였을 때만 뺀다.
+    """
+    return set(
+        ExercisePreference.objects.filter(
+            user=user, rating_count__gte=min_ratings, rating_avg__lt=DISLIKED_RATING
+        ).values_list("exercise_id", flat=True)
+    )
 
 
 def select_candidates(profile, extra_pain_areas=(), exclude_ids=()):
