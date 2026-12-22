@@ -47,7 +47,7 @@ FitLoop는 사용자의 신체 정보, 운동 목적, 경험, 일정, 부상·�
 - 사용자는 데이터셋의 **운동 사진과 설명**을 보며 루틴을 수행하고, 실제 중량·횟수·세트를 기록한다.
 - 종목별 만족도와 체감 난도(RPE), 통증 여부를 남기면 운동 선호도와 다음 주 계획에 반영된다.
 - 통증이 생기면 해당 종목을 즉시 중단하고 안전한 대체 운동을 고를 수 있다.
-- 인바디 결과지나 앱 화면 이미지를 올리면 AI가 체성분 6개 항목으로 변환하고, 사용자가 확인·수정한 숫자만 저장한다.
+- 인바디 결과지나 앱 화면 이미지를 올리면 AI가 체성분 6개 항목과 인바디 점수, 부위별 근육으로 변환하고, 사용자가 확인·수정한 숫자만 저장한다.
 - 운동을 완료한 사용자는 **수행한 루틴과 후기를 커뮤니티에 공유**하고, 다른 사용자의 게시물에 좋아요와 댓글을 남긴다.
 
 ---
@@ -399,7 +399,7 @@ user, workout_day, from_exercise, to_exercise, reason(NO_EQUIPMENT/PAIN/PREFEREN
 user, date, workout_day, achieved_at (같은 날 중복 출석 방지)
 
 ### BodyComposition
-user, measured_at, weight_kg, skeletal_muscle_mass_kg, body_fat_mass_kg, body_fat_percentage, bmi, extraction_confidence?, source(IMAGE/MANUAL), ai_raw_json?(개발 시 최소화), user_confirmed, created_at
+user, measured_at, weight_kg, skeletal_muscle_mass_kg, body_fat_mass_kg, body_fat_percentage, bmi, inbody_score?, segmental_muscle?(JSON), extraction_confidence?, source(IMAGE/MANUAL), ai_raw_json?(개발 시 최소화), user_confirmed, created_at
 - **인바디 원본 경로를 DB에 저장하지 않는다.**
 
 ### CommunityPost
@@ -530,6 +530,7 @@ erDiagram
 | POST | `/api/body-compositions/extract/` | 이미지 분석, 숫자 임시 반환 (저장 안 함) | 최성민 |
 | POST | `/api/body-compositions/` | 사용자 확인 수치 저장 | 최성민 |
 | GET | `/api/body-compositions/` | 변화 목록 | 최성민 |
+| DELETE | `/api/body-compositions/{id}/` | 본인 기록 삭제 | 김유민 |
 
 ### 커뮤니티
 | Method | URL | 설명 | 담당 |
@@ -784,7 +785,7 @@ flowchart LR
 6. 추출값과 confidence·warnings만 브라우저에 반환
 7. 사용자가 확인·수정한 뒤 별도 API로 저장
 
-추출 항목 6개: `measured_at`, `weight_kg`, `skeletal_muscle_mass_kg`, `body_fat_mass_kg`, `body_fat_percentage`, `bmi`. 보이지 않는 값은 추측하지 않고 `null`로 반환한다.
+추출 항목: `measured_at`, `weight_kg`, `skeletal_muscle_mass_kg`, `body_fat_mass_kg`, `body_fat_percentage`, `bmi`, `inbody_score`(인바디 점수), `segmental_muscle`(부위별 근육: `trunk`, `left_arm`, `right_arm`, `left_leg`, `right_leg`마다 `kg`과 `level` `UNDER`/`NORMAL`/`OVER`). 보이지 않는 값은 추측하지 않고 `null`로 반환한다.
 
 ---
 
