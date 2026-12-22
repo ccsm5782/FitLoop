@@ -53,6 +53,8 @@ async function submit() {
 
 // 저장할 때 created_at과 updated_at이 1초 넘게 다르면 수정한 댓글로 본다
 const isEdited = (comment) => new Date(comment.updated_at) - new Date(comment.created_at) > 1000
+const formatTime = (value) =>
+  new Date(value).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 function startEdit(comment) {
   editingId.value = comment.id
@@ -100,48 +102,88 @@ onMounted(load)
 </script>
 
 <template>
-  <section class="comments">
-    <h3>댓글 {{ comments.length }}</h3>
+  <section class="comments" aria-labelledby="comments-title">
+    <h2 id="comments-title">댓글 <span>{{ comments.length }}</span></h2>
 
     <form class="new" @submit.prevent="submit">
-      <textarea v-model="newContent" maxlength="500" rows="2" placeholder="응원의 한마디를 남겨 보세요" />
-      <button :disabled="submitting || !newContent.trim()">등록</button>
+      <textarea v-model="newContent" maxlength="500" rows="2" placeholder="응원의 한마디를 남겨 보세요" aria-label="댓글 쓰기" />
+      <button class="btn primary" :disabled="submitting || !newContent.trim()">{{ submitting ? '등록 중...' : '등록' }}</button>
     </form>
-    <p v-if="error" class="error">{{ error }}</p>
+    <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-if="loading" class="muted">불러오는 중...</p>
-    <p v-else-if="!comments.length" class="muted">첫 댓글을 남겨 보세요.</p>
+    <p v-else-if="!comments.length" class="muted empty">첫 댓글을 남겨 보세요.</p>
 
-    <ul>
+    <ul v-if="comments.length">
       <li v-for="comment in comments" :key="comment.id">
-        <div class="meta">
-          <strong>{{ comment.author.nickname }}</strong>
-          <span class="muted">{{ new Date(comment.created_at).toLocaleString('ko-KR') }}<template v-if="isEdited(comment)"> · 수정됨</template></span>
-          <span v-if="comment.author.id === props.currentUserId && editingId !== comment.id" class="tools">
-            <button type="button" class="link" @click="startEdit(comment)">수정</button>
-            <button type="button" class="link" @click="remove(comment)">삭제</button>
-          </span>
+        <span class="avatar" aria-hidden="true">{{ comment.author.nickname.slice(0, 1) }}</span>
+        <div class="body">
+          <div class="meta">
+            <strong>{{ comment.author.nickname }}</strong>
+            <span class="time">{{ formatTime(comment.created_at) }}<template v-if="isEdited(comment)"> · 수정됨</template></span>
+            <span v-if="comment.author.id === props.currentUserId && editingId !== comment.id" class="tools">
+              <button type="button" class="text" @click="startEdit(comment)">수정</button>
+              <button type="button" class="text danger" @click="remove(comment)">삭제</button>
+            </span>
+          </div>
+          <form v-if="editingId === comment.id" class="edit" @submit.prevent="saveEdit(comment)" @keydown.esc="cancelEdit">
+            <textarea v-model="editingContent" maxlength="500" rows="2" aria-label="댓글 수정" />
+            <div class="edit-actions">
+              <button type="button" class="btn small" :disabled="savingEdit" @click="cancelEdit">취소</button>
+              <button class="btn small primary" :disabled="!editingContent.trim() || savingEdit">{{ savingEdit ? '저장 중...' : '저장' }}</button>
+            </div>
+          </form>
+          <p v-else class="content">{{ comment.content }}</p>
         </div>
-        <form v-if="editingId === comment.id" class="edit" @submit.prevent="saveEdit(comment)" @keydown.esc="cancelEdit">
-          <textarea v-model="editingContent" maxlength="500" rows="2" aria-label="댓글 수정" />
-          <button :disabled="!editingContent.trim() || savingEdit">{{ savingEdit ? '저장 중...' : '저장' }}</button>
-          <button type="button" :disabled="savingEdit" @click="cancelEdit">취소</button>
-        </form>
-        <p v-else class="content">{{ comment.content }}</p>
       </li>
     </ul>
   </section>
 </template>
 
 <style scoped>
-.comments { display: grid; gap: 10px; }
-h3 { margin: 0; }
-.new, .edit { display: flex; gap: 8px; align-items: flex-start; }
-textarea { flex: 1; padding: 8px; resize: vertical; font: inherit; }
-ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
-.meta { display: flex; gap: 8px; align-items: baseline; }
-.tools { margin-left: auto; display: flex; gap: 6px; }
-.link { border: none; background: none; color: #475467; cursor: pointer; padding: 0; }
-.content { margin: 4px 0 0; white-space: pre-line; }
-.muted { color: #667085; font-size: 13px; }
-.error { color: #d92d20; white-space: pre-line; }
+.comments { display: grid; gap: 14px; margin-top: 16px; padding: 22px 24px; background: #fff; border: 1px solid #d0d5dd; border-radius: 16px; }
+h2 { color: #101828; font-size: 1.1rem; }
+h2 span { color: #175cd3; }
+p { margin: 0; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 18px; box-sizing: border-box;
+  background: #fff; border: 1px solid #d0d5dd; border-radius: 10px; color: #344054; font: inherit; font-weight: 600; cursor: pointer;
+}
+.btn:hover { background: #f9fafb; }
+.btn.primary { background: #175cd3; border-color: #175cd3; color: #fff; }
+.btn.primary:hover { background: #1849a9; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn.small { height: 34px; padding: 0 12px; font-size: 0.88rem; }
+.btn:focus-visible, .text:focus-visible, textarea:focus-visible { outline: 2px solid #175cd3; outline-offset: 2px; }
+
+textarea {
+  box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid #d0d5dd; border-radius: 10px;
+  font: inherit; line-height: 1.5; resize: vertical;
+}
+.new { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; }
+
+ul { display: grid; margin: 0; padding: 0; list-style: none; }
+li { display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid #eaecf0; }
+.avatar {
+  display: grid; flex-shrink: 0; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: #f2f4f7; color: #475467; font-size: 0.88rem; font-weight: 700;
+}
+.body { display: grid; flex: 1; gap: 4px; min-width: 0; }
+.meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; color: #344054; font-size: 0.92rem; }
+.time { color: #667085; font-size: 0.82rem; }
+.tools { display: flex; gap: 10px; margin-left: auto; }
+.text { padding: 0; background: none; border: none; color: #475467; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.text:hover { color: #175cd3; text-decoration: underline; }
+.text.danger:hover { color: #b42318; }
+.content { color: #344054; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.edit { display: grid; gap: 8px; }
+.edit-actions { display: flex; justify-content: flex-end; gap: 6px; }
+
+.muted { color: #667085; font-size: 0.9rem; }
+.empty { padding: 6px 0 2px; }
+.error { color: #b42318; white-space: pre-line; }
+
+@media (max-width: 560px) {
+  .comments { padding: 18px; }
+}
 </style>
