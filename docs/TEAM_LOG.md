@@ -376,7 +376,7 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 - [ ] **Y-24. 후기·댓글 작성자에서 로그인 아이디를 빼고, 운동 달력 응답에 플랜 기간을 넣었어요 (migrate 필요 없음)** (`feature/author-calendar`, 아래 작업 기록)
   - **바뀐 응답:** 커뮤니티 글 목록·상세·작성·수정과 댓글의 `author`가 `{"id", "nickname"}`만 보내요(`username` 빠짐). `GET /api/dashboard/calendar/`에 `"plan": {"start_date", "end_date"}`가 생겼어요(지금 플랜이 없으면 `null`).
   - **성민님 파일은 바꾸지 않았어요.** 프론트에서 `author.username`을 쓰는 곳이 없는 것도 확인했어요(`author.id`, `author.nickname`만 씀).
-  - **확인 부탁:** API 샘플(`docs/api-samples/community/post.json`, `posts.json`, `comments.json`의 `author`, `dashboard/calendar.json`의 `plan`)을 바뀐 모양으로 고쳐 주세요(샘플은 성민님 관리 규칙). `auth/me.json`, `profile/profile.json`의 `username`은 본인 정보라 그대로예요.
+  - **샘플과 규칙 문서도 제가 고쳤어요(알림만):** API 샘플 `community/post.json`, `posts.json`, `comments.json`의 `author`에서 `username`을 빼고, `dashboard/calendar.json`에 `plan`을 넣었어요. `CONVENTIONS.md` 5절은 `UserSummary`(본인 정보)와 `Author`(게시물·댓글 작성자)로 나눴고, 6절 달력 설명에 `plan`을 적었어요. `auth/me.json`, `profile/profile.json`의 `username`은 본인 정보라 그대로예요. 샘플은 원래 성민님 관리라 바뀐 곳만 한번 봐 주세요.
 
 ### 작업 기록
 
@@ -384,7 +384,7 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
   - 임시 계정 2개로 가입 → 프로필 → AI 4주 루틴(실제 GMS 9초) → 운동 기록·완료 → 다음 주 조정(실제 GMS 5초) → 체성분 → 후기·좋아요·댓글 → 대시보드를 실제 API로 돌리며 99개를 확인했다. 500 오류 0개. 결과는 위 "발표 준비용 정리"의 보안 점검. 임시 계정은 지웠다.
   - 고친 것 1: 후기·댓글 응답의 작성자에 로그인 아이디(`username`)가 들어 있었다. 화면에는 안 보여도 응답으로 남의 아이디를 모을 수 있어서, 커뮤니티 전용 `AuthorSerializer`(id, 닉네임)로 바꿨다.
   - 고친 것 2: 플랜이 없는 사용자의 대시보드 달력이 "12월 22일 (화)은 쉬는 날이에요"라고 안내했다. 달력 응답에 지금 플랜 기간(`plan`)을 넣고, 플랜이 없으면 "아직 플랜이 없어서 운동할 날이 없어요 · 플랜 만들기", 플랜이 끝났으면 "12월 13일 (일)에 플랜이 끝났어요 · 새 플랜 만들기"로 나눴다. 임시 계정으로 두 경우를 브라우저에서 확인했다.
-  - 테스트 224개 통과(커뮤니티·대시보드에 1개씩), `npm run build` 통과. 자세한 건 위 Y-24.
+  - 테스트 224개 통과(커뮤니티·대시보드에 1개씩), `npm run build` 통과. 바뀐 응답에 맞춰 API 샘플 4개와 `CONVENTIONS.md`(공통 객체 `Author`, 달력 `plan`)도 고쳤다. 자세한 건 위 Y-24.
 
 - **2026-12-22** (`feature/routine-rating`, 새 루틴에서 만족도가 계속 낮은 운동 빼기)
   - 만족도와 RPE를 어디에 쓰는지 확인했다. 둘 다 다음 주 조정에만 쓰이고 새 4주 루틴을 만들 때는 쓰이지 않아서, 0점을 준 운동이 새 루틴에 다시 들어갈 수 있었다.

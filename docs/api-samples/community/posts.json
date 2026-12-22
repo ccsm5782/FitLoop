@@ -5,7 +5,7 @@
   "results": [
     {
       "id": 31,
-      "author": {"id": 4, "username": "fitminsu", "nickname": "민수"},
+      "author": {"id": 4, "nickname": "민수"},
       "workout_session_id": 120,
       "title": "목표 중량을 달성한 하체 운동",
       "content": "마지막 세트까지 완료했습니다.",
