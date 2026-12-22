@@ -1,6 +1,6 @@
 """대시보드 집계 테스트. 계산 규칙(명세서 15절)과 데모 데이터로 만든 실제 모양의 기록을 함께 확인한다."""
 
-from datetime import timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from io import StringIO
 
@@ -11,11 +11,11 @@ from rest_framework.test import APITestCase
 
 from bodymetrics.models import BodyComposition
 from workouts.management.commands.seed_demo import DAYS
-from workouts.models import PlannedExercise
-from workouts.test_routine import create_exercise
+from workouts.models import ExerciseLog, PlannedExercise, PlanWeek, SetLog, WorkoutDay, WorkoutPlan, WorkoutSession
+from workouts.test_routine import create_exercise, create_user
 from workouts.test_sessions import SessionTestCase
 
-from .services import epley
+from .services import calendar, epley
 
 URL = "/api/dashboard/summary/"
 
@@ -108,3 +108,95 @@ class DemoDataSummaryTests(APITestCase):
         # 월·수·금 계획을 지켰으면 쉬는 날이 있어도 연속 운동일이 1보다 크다 (S-11)
         self.assertGreater(data["streak"]["best"], 1)
         self.assertTrue(0 < data["completion_rate"] <= 100)
+
+
+CALENDAR_URL = "/api/dashboard/calendar/"
+
+
+class CalendarTests(APITestCase):
+    """12/16(수)을 오늘로 두고 12월 달력의 날짜별 상태를 확인한다."""
+
+    TODAY = date(2026, 12, 16)
+
+    def setUp(self):
+        self.user = create_user()
+        self.client.force_authenticate(self.user)
+        self.squat = create_exercise("Squat")
+        self.plan = self.make_plan(self.user, date(2026, 12, 7))
+        self.week = self.plan.weeks.get()
+
+    def make_plan(self, user, start, status=WorkoutPlan.Status.ACTIVE):
+        plan = WorkoutPlan.objects.create(
+            user=user, title="플랜", goal="HEALTH", start_date=start, end_date=start + timedelta(days=27), status=status
+        )
+        PlanWeek.objects.create(plan=plan, week_number=1)
+        return plan
+
+    def day(self, scheduled, title="하체", week=None):
+        return WorkoutDay.objects.create(week=week or self.week, scheduled_date=scheduled, title=title, estimated_minutes=60)
+
+    def finish(self, day, ended, sets=((60, 10, True),)):
+        session = WorkoutSession.objects.create(
+            user=self.user, workout_day=day, status=WorkoutSession.Status.COMPLETED,
+            ended_at=timezone.make_aware(datetime.combine(ended, time(19, 0))),
+        )
+        log = ExerciseLog.objects.create(session=session, exercise=self.squat, satisfaction=4)
+        for number, (weight, reps, completed) in enumerate(sets, start=1):
+            SetLog.objects.create(exercise_log=log, set_number=number, weight_kg=weight, reps=reps, completed=completed)
+        return session
+
+    def states(self, **kwargs):
+        data = calendar(self.user, date(2026, 12, 1), today=self.TODAY, **kwargs)
+        return {row["date"]: row["state"] for row in data["days"]}
+
+    def test_each_state(self):
+        done = self.day(date(2026, 12, 7))
+        self.finish(done, date(2026, 12, 7), sets=((60, 10, True), (100, 10, False)))  # 안 한 세트는 볼륨에서 뺀다
+        self.day(date(2026, 12, 9))  # 하지 않음
+        late = self.day(date(2026, 12, 11), title="등")
+        self.finish(late, date(2026, 12, 12))  # 계획이 없던 12일에 11일 운동을 했다
+        self.day(self.TODAY)  # 오늘, 아직 안 함
+        self.day(date(2026, 12, 18))
+
+        data = calendar(self.user, date(2026, 12, 1), today=self.TODAY)
+        self.assertEqual((data["month"], data["today"]), ("2026-12", "2026-12-16"))
+        rows = {row["date"]: row for row in data["days"]}
+        self.assertEqual(
+            {key: row["state"] for key, row in rows.items()},
+            {
+                "2026-12-07": "done", "2026-12-09": "missed", "2026-12-11": "moved",
+                "2026-12-12": "done", "2026-12-16": "planned", "2026-12-18": "planned",
+            },
+        )
+        self.assertEqual(rows["2026-12-07"]["sessions"][0]["volume_kg"], 600.0)
+        self.assertEqual(rows["2026-12-11"]["workout_day"]["done_on"], "2026-12-12")
+        self.assertIsNone(rows["2026-12-12"]["workout_day"])  # 쉬는 날에 한 운동
+        self.assertEqual(rows["2026-12-12"]["sessions"][0]["title"], "등")
+        self.assertIsNone(rows["2026-12-09"]["workout_day"]["done_on"])
+
+    def test_only_this_month_and_active_plan_dates(self):
+        self.day(date(2026, 11, 30))
+        self.day(date(2027, 1, 2))
+        # 다시 만들기 전 플랜: 지금 플랜 시작(12/7) 전 날짜만 남는다
+        old = self.make_plan(self.user, date(2026, 11, 23), status=WorkoutPlan.Status.ARCHIVED).weeks.get()
+        self.day(date(2026, 12, 2), week=old)
+        self.day(date(2026, 12, 9), title="예전 계획", week=old)
+        self.day(date(2026, 12, 9))
+        rows = calendar(self.user, date(2026, 12, 1), today=self.TODAY)["days"]
+        self.assertEqual([(row["date"], row["workout_day"]["title"]) for row in rows], [("2026-12-02", "하체"), ("2026-12-09", "하체")])
+
+    def test_other_users_records_not_included(self):
+        other = create_user(username="jisu", nickname="지수")
+        week = self.make_plan(other, date(2026, 12, 7)).weeks.get()
+        self.day(date(2026, 12, 9), week=week)
+        self.assertEqual(self.states(), {})
+
+    def test_month_param_and_auth(self):
+        res = self.client.get(CALENDAR_URL)
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data["month"], timezone.localdate().strftime("%Y-%m"))
+        self.assertEqual(self.client.get(CALENDAR_URL, {"month": "2026-11"}).data["month"], "2026-11")
+        for value in ("2026-13", "12-2026", "abc", "1999-12"):
+            self.assertEqual(self.client.get(CALENDAR_URL, {"month": value}).status_code, 400, value)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get(CALENDAR_URL).status_code, 401)
