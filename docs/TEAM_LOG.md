@@ -31,7 +31,8 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 | 대시보드 | 김유민 | 완료 (`feature/dashboard`, 아래 Y-7). 운동 달력과 화면 정리 추가 (`feature/dashboard-calendar`, 아래 Y-14) |
 | 심화: 댓글 수정, 페이지네이션 | 김유민 | 완료 (`feature/community-should`) |
 | 인바디 점수·부위별 근육, 체성분 변화 그래프, 기록 삭제 | 김유민 | 완료 (`feature/inbody-detail`, 아래 Y-11). 올리기·입력 화면 정리 (`feature/inbody-forms`, 아래 Y-16) |
-| README, 데모 데이터 | 공동 | 완료 (느낀 점만 각자 적으면 됨) |
+| README, 데모 데이터 | 공동 | 완료 (최성민 느낀 점 작성, 김유민 느낀 점만 남음) |
+| 기획서, 간트차트 (제출물) | 최성민 | 완료 (`docs/submission/`, 파일 이름과 표지의 조 번호 "n조"는 확인 뒤 고침) |
 | 발표 자료 | 공동 | 초안 완료 (S-12에서 확인) |
 | 전체 통합 테스트, master 병합 | 공동 | 시나리오 테스트 완료(12/21, 아래 작업 기록), master 병합은 12/22 |
 
@@ -92,6 +93,13 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 
 ### 작업 기록
 
+- **2026-12-22** (`feature/submission-docs`, 제출 문서와 Y-10)
+  - 제출용 기획서와 간트차트를 `docs/submission/`에 넣었다. 기획서는 제공된 양식(0~6장)에 맞춰 요구사항, AI 기능 설계, WBS, 데이터, 추천 설계, ERD와 모델 표, Use Case, 화면 설계와 캡처, API 28개, 보안 설계를 적었다(docx와 같은 내용의 PDF). 간트차트는 제공된 템플릿에 12/11 계획과 12/22 진행 상황을 넣었다. 유민님 작업이 더 올라오면 숫자와 화면을 다시 맞춘다. 고칠 곳이 보이면 알려 주세요.
+  - README "느낀 점"에 최성민 문단을 넣었다. 유민님 자리는 주석으로 남겨 두었다.
+  - Y-10의 1·2·4번을 처리했다. 미래 날짜 운동 시작은 400, 없는 운동 기록 화면은 "오늘의 운동" 링크, 게시물 샘플에 `author_streak`.
+  - **유민님 파일 1줄 수정:** `attendance/tests.py`의 `test_same_day_counts_once`가 내일 운동을 미리 시작해서 400이 났다. 그 운동일을 어제로 옮기는 줄(`move_to_yesterday`, `workouts/test_sessions.py`에 추가한 도우미)만 바꿨다. 확인하는 내용(같은 날 두 번 운동해도 출석은 한 번)은 그대로다.
+  - Y-9, Y-11~Y-19를 확인하고 체크했다. 받은 뒤 `migrate`, 테스트, `npm run build`를 돌렸고 샘플 JSON(달력, 프로필, 체성분)은 실제 응답과 항목이 같았다.
+  - 마이그레이션과 공통 파일 변경은 없다. 테스트 207개 통과(workouts에 1개 추가), `npm run build` 통과.
 - **2026-12-21** (`feature/presentation-docs`)
   - 대체 운동과 대시보드를 데모 계정으로 확인했다. 콘솔 오류는 없었다. 샘플 `docs/api-samples/dashboard/summary.json`을 추가했다.
   - `README.md`에 "배운 점", 협업 원칙 점검, 일정(간트차트)을 추가했다. 12회차 수업 PDF 14쪽과 17쪽에서 요구하는 내용이다. 배운 점은 `docs/TROUBLESHOOTING.md`를 바탕으로 썼으니 고치고 싶은 곳은 고쳐도 된다. 느낀 점은 각자 직접 적도록 주석으로 자리만 남겼다.
@@ -218,43 +226,54 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 - [x] **Y-8. 시나리오 테스트에서 본 것 (급하지 않음).** 12/21 README 시연 순서 1~9번을 `demo_minsu`로 브라우저에서 끝까지 해 봤다. 막히는 곳은 없었다.
   - 다음 주 조정: 3주차 완료율 100%, RPE 6.2인데 이유가 "비슷한 강도를 유지합니다"이고, 4주차 세트는 3주차보다 적다(4세트 → 3세트). 4주차가 처음부터 "세트를 줄이고 회복" 주라서 맞는 동작으로 보이지만, 화면만 보면 "유지"와 세트 감소가 어긋나 보인다. 이유 문장에 회복 주라는 말을 넣을지 판단해 주세요.
   - 12/21 완료. 4주차 세트가 이번 주보다 적으면 이유에 "4주차는 세트를 줄여 회복하는 주라서 이번 주보다 세트가 적습니다."가 함께 나온다(`workouts/adjustments.py`의 `describe_recovery`). 테스트 1개를 추가하고 데모 계정 화면에서 확인했다.
-- [ ] **Y-9. pull한 뒤 마이그레이션 실행.** `exercises 0003_fill_more_names_ko`가 대체 후보로 나오는 운동 45개에 한글 이름을 채운다. `FitLoop/backend`에서 `python manage.py migrate`를 실행한다. 무릎 통증으로 바벨 스쿼트를 바꾸면 후보 5개가 모두 한글로 나오면 된다.
-- [ ] **Y-10. 12/22 명세 점검 뒤 성민님 쪽에서 봐 줄 것** (`fix/spec-gaps`, 아래 작업 기록)
+- [x] **Y-9. pull한 뒤 마이그레이션 실행.** `exercises 0003_fill_more_names_ko`가 대체 후보로 나오는 운동 45개에 한글 이름을 채운다. `FitLoop/backend`에서 `python manage.py migrate`를 실행한다. 무릎 통증으로 바벨 스쿼트를 바꾸면 후보 5개가 모두 한글로 나오면 된다.
+  - 12/22 `migrate` 완료(`exercises 0003`). 테스트 통과.
+- [x] **Y-10. 12/22 명세 점검 뒤 성민님 쪽에서 봐 줄 것** (`fix/spec-gaps`, 아래 작업 기록)
   - **미래 날짜 운동 시작:** 화면에는 버튼이 없지만 `POST /api/workout-days/{id}/start/`로 미래 날짜 운동을 시작할 수 있다(201). 지난 날은 늦게 해도 출석으로 치니 그대로 두고, 오늘보다 뒤인 날만 400으로 막으면 될 것 같다.
   - **없는 세션 화면:** `/workout/sessions/9999`에서 영어 문구는 이제 "요청한 항목을 찾을 수 없습니다."로 나온다(공통 404 처리). 다만 "다시 시도" 버튼은 눌러도 같은 결과라 404일 때는 "오늘의 운동" 링크가 더 맞아 보인다.
   - **저장 전 통증 안내(선택):** `ExerciseLogCard.vue`에서 통증에 체크하면 "바로 중단하고 다른 운동으로 바꿔 주세요"만 나온다. 저장한 뒤에는 대체 창이 통증·부위를 고른 채 열리도록 내 쪽 `actions` 슬롯을 고쳤다. 저장 전에도 바로 열려면 카드에서 이벤트를 하나 올려 주면 된다.
   - **샘플:** 게시물 응답에 `author_streak`(작성자 연속 운동 횟수, 숫자)이 추가됐다. `docs/api-samples/community/post.json`에 넣어 주세요(샘플은 최성민 관리 규칙).
-- [ ] **Y-11. 성민님 담당 인바디 파일을 고쳤어요. 머지 뒤 `migrate` 해 주세요** (`feature/inbody-detail`, 아래 작업 기록)
+  - 12/22 1·2·4번 처리(`feature/submission-docs`). 오늘보다 뒤인 날은 400("아직 운동할 날이 아닙니다. 예정된 날에 시작해 주세요."), 지난 날은 그대로 시작된다. 없는 운동 기록(404)이면 "다시 시도" 대신 "오늘의 운동" 링크가 나온다. `post.json`, `posts.json`에 `author_streak`을 넣고 `CONVENTIONS.md` 6절에 적었다. 3번(선택)은 하지 않았다. 필요하면 다시 요청해 주세요. 내일 운동을 미리 시작하던 테스트 2개는 그날을 어제로 옮겼다(`attendance/tests.py`의 `test_same_day_counts_once` 한 줄 포함).
+- [x] **Y-11. 성민님 담당 인바디 파일을 고쳤어요. 머지 뒤 `migrate` 해 주세요** (`feature/inbody-detail`, 아래 작업 기록)
   - 인바디 점수와 부위별 근육 분석을 읽어 오고 체성분 기록 화면을 바꿔 달라는 요청이 있어서, 미리 얘기한 대로 제가 끝까지 하고 여기 남깁니다.
   - **바뀐 성민님 파일:** `bodymetrics`(모델, 마이그레이션 `0002`, serializer, services, views, urls, tests), `ai/prompts.py`(인바디 규칙 8~10번), `ai/inbody_response.schema.json`(새 항목은 `required`에 넣지 않아 예전 응답도 통과), `seed_demo.py`(체성분 튜플에 점수와 부위별 값), `docs/demo/inbody_sample.png`(점수와 부위별 표 추가, "데모용 예시" 문구 유지), `docs/api-samples/body/*.json`. README "AI 인바디 분석 (최성민)" 3~5번 문장도 고쳤으니 표현을 확인해 주세요.
   - **할 일:** pull한 뒤 `FitLoop/backend`에서 `python manage.py migrate`(열 두 개 추가, 기존 기록은 비어 있음). 데모 기록에 점수·부위별 값을 넣으려면 `seed_demo --reset`.
   - **그대로인 것:** 대시보드 체성분 카드(`BODY_CHARTS`)는 바꾸지 않았다. `ChartCanvas`에 점 위에 값을 적는 `point-labels` 옵션을 넣었고 기본은 꺼져 있다.
-- [ ] **Y-12. 오늘의 운동 화면을 다듬었어요 (화면만, API·데이터 변경 없음)** (`feature/today-ui`, 아래 작업 기록)
+  - 12/22 `migrate`(`bodymetrics 0002`) 완료. 바뀐 파일을 읽어 봤고 고칠 곳은 없었다. README 3~5번 문장도 그대로 둔다.
+- [x] **Y-12. 오늘의 운동 화면을 다듬었어요 (화면만, API·데이터 변경 없음)** (`feature/today-ui`, 아래 작업 기록)
   - **바뀐 성민님 파일:** `TodayWorkoutView.vue`(배치와 스타일, 불러오기·시작 로직은 그대로), `components/workout/ExerciseImageGallery.vue`(사진 틀을 3:2로 맞추고 글씨를 사진 바로 아래로). 갤러리는 운동 수행 화면(`ExerciseLogCard`)에도 쓰여서 그 화면 사진도 위아래 빈칸 없이 보인다. 이 두 파일을 고치고 있었다면 알려 주세요.
-- [ ] **Y-13. 모든 화면 위쪽 메뉴를 내비게이션 바로 바꿨어요 (확인만, 할 일 없음)** (`feature/nav-ui`, 아래 작업 기록)
+  - 12/22 확인. 고칠 곳 없음.
+- [x] **Y-13. 모든 화면 위쪽 메뉴를 내비게이션 바로 바꿨어요 (확인만, 할 일 없음)** (`feature/nav-ui`, 아래 작업 기록)
   - **바뀐 파일:** `App.vue` 하나. 성민님 화면 파일은 그대로다. 다만 `body`의 브라우저 기본 여백(8px)을 없앴고 스크롤바 자리를 항상 잡아 두게 해서, 모든 화면이 위아래·좌우로 몇 px씩 달라 보일 수 있다. 화면이 어색해진 곳이 있으면 알려 주세요.
   - **메뉴 선택 표시:** 주소 앞부분으로 정한다. `/workout/...`(운동 수행 화면 포함)은 "오늘의 운동", `/plans/...`는 "플랜", `/body-compositions/...`는 "인바디"가 파랗게 표시된다. 새 화면을 만들면 `App.vue`의 `MENU`에 주소를 맞춰 주세요.
-- [ ] **Y-14. 대시보드에 운동 달력 API를 추가했어요. 샘플 파일을 확인해 주세요** (`feature/dashboard-calendar`, 아래 작업 기록)
+  - 12/22 확인. 제 화면(플랜, 오늘의 운동, 운동 수행, 인바디)에서 어색한 곳은 없었다.
+- [x] **Y-14. 대시보드에 운동 달력 API를 추가했어요. 샘플 파일을 확인해 주세요** (`feature/dashboard-calendar`, 아래 작업 기록)
   - **새 API:** `GET /api/dashboard/calendar/?month=YYYY-MM`. 성민님 모델(`WorkoutDay`, `WorkoutSession`, `SetLog`)은 읽기만 하고 고치지 않았다. 마이그레이션 없음.
   - **샘플:** `docs/api-samples/dashboard/calendar.json`을 제가 넣었고 `CONVENTIONS.md` 6절 표에 한 줄 추가했다(샘플은 성민님 관리 규칙이라 알립니다). 데모 계정의 실제 응답에서 4일만 남겼다.
   - **공통 컴포넌트:** `ChartCanvas.vue`(제 파일)에 옆·위아래로 밀어 보는 옵션을 넣었다. 기본값은 예전과 같아서 인바디 화면 그래프는 그대로다. 막대 차트의 양 끝이 잘리던 문제도 여기서 고쳤다.
-- [ ] **Y-15. 체성분 기록 화면의 문구와 표를 다듬었어요 (화면만, API·데이터 변경 없음)** (`feature/dashboard-calendar`, 아래 작업 기록)
+  - 12/22 `calendar.json`을 데모 계정의 실제 응답과 비교해 항목이 같은 것을 확인했다. `CONVENTIONS.md` 6절 줄도 그대로 둔다.
+- [x] **Y-15. 체성분 기록 화면의 문구와 표를 다듬었어요 (화면만, API·데이터 변경 없음)** (`feature/dashboard-calendar`, 아래 작업 기록)
   - **바뀐 성민님 파일:** `BodyCompositionListView.vue`(변화 카드의 "이전보다 좋아졌어요"·"이전 측정 대비" 문구와 부위별 그래프의 마우스 안내 문구 삭제, 전체 기록 표에 격자), `components/body/SegmentRadar.vue`(부위별 표에 격자, 이전 대비 화살표를 늘면 초록·줄면 빨강). 둘 다 지난번 인바디 작업 때 제가 고친 화면이고, 사용자 요청으로 다시 손봤다.
   - **새 파일:** `styles/table.css`(제 파일). 격자 표 모양을 대시보드와 체성분 화면이 같이 쓴다. `fitloop.css`는 고치지 않았다.
-- [ ] **Y-16. 인바디 이미지 올리기와 체성분 입력 화면을 다듬었어요 (화면만, API·데이터 변경 없음)** (`feature/inbody-forms`, 아래 작업 기록)
+  - 12/22 확인. 고칠 곳 없음.
+- [x] **Y-16. 인바디 이미지 올리기와 체성분 입력 화면을 다듬었어요 (화면만, API·데이터 변경 없음)** (`feature/inbody-forms`, 아래 작업 기록)
   - **바뀐 성민님 파일:** `BodyCompositionUploadView.vue`, `BodyCompositionConfirmView.vue`. 분석 요청, 분석값(draft) 받기, 저장하는 값은 그대로이고 배치와 스타일만 바꿨다. 이 두 파일을 고치고 있었다면 알려 주세요.
   - **바뀐 동작:** 올리기 화면의 "직접 입력하기" 버튼을 "취소"로 바꿨다(누르면 체성분 기록 화면으로 돌아감). 직접 입력은 체성분 기록 화면의 "직접 입력" 버튼으로 들어간다. 분석 중에 취소하고 나가면 결과가 와도 확인 화면으로 넘어가지 않는다.
-- [ ] **Y-17. 체성분 기록 화면의 "처음 대비"에도 색을 넣었어요 (화면만, API·데이터 변경 없음)** (`feature/inbody-since-color`, 아래 작업 기록)
+  - 12/22 확인. 고칠 곳 없음.
+- [x] **Y-17. 체성분 기록 화면의 "처음 대비"에도 색을 넣었어요 (화면만, API·데이터 변경 없음)** (`feature/inbody-since-color`, 아래 작업 기록)
   - **바뀐 성민님 파일:** `BodyCompositionListView.vue`. 그래프 제목 옆 "처음(날짜) 대비 ▲ 6점"이 회색 글자였는데, 화살표와 숫자에 위 변화 카드와 같은 규칙(`tone`)으로 색을 넣었다. Y-15에서 빠뜨린 부분이다.
-- [ ] **Y-18. 프로필에 희망 요일과 인바디 키·체중 연동을 넣었어요. 머지 뒤 `migrate` 해 주세요** (`feature/profile-weekdays`, 아래 작업 기록)
+  - 12/22 확인. 고칠 곳 없음.
+- [x] **Y-18. 프로필에 희망 요일과 인바디 키·체중 연동을 넣었어요. 머지 뒤 `migrate` 해 주세요** (`feature/profile-weekdays`, 아래 작업 기록)
   - **할 일:** pull한 뒤 `FitLoop/backend`에서 `python manage.py migrate`(profiles `0002`: 희망 요일 열과 운동 수준 이름 "숙련" → "고급", bodymetrics `0003`: 키 열). 데모 체성분 기록에 키를 넣으려면 `seed_demo --reset`.
   - **바뀐 성민님 파일 (플랜):** `workouts/services.py`의 `day_offsets_by_week(days_per_week, weekdays=(), start_date=None)`. 프로필에 희망 요일이 운동일 수만큼 있으면 주차마다 그 요일의 offset을 준다(예: 목요일 시작, 월·수·금 → 1주차 `[1, 4, 6]`). 없으면 예전 `WEEKLY_OFFSETS` 그대로다. `generate_plan`이 시작일을 한 번만 구해 offset 계산과 `save_routine`에 같이 넘긴다. AI 프롬프트와 응답 검증은 그대로다(정해진 offset을 채우는 방식). `test_routine.py`에 테스트 2개 추가.
   - **바뀐 성민님 파일 (인바디):** `bodymetrics` 모델에 `height_cm`(비어 있어도 됨, 마이그레이션 `0003`), serializer와 `VALUE_RANGES`(키 50~250cm), 저장할 때 가장 최근 측정이면 프로필 체중·키를 바꾸는 호출(`views.py`의 `perform_create`, 로직은 제 파일 `profiles/services.py`). `ai/prompts.py` 인바디 규칙 9번에 신장 추가(뒤 번호가 하나씩 밀림), `ai/inbody_response.schema.json`에 `height_cm`(`required`에는 넣지 않아 예전 응답도 통과). 예시 이미지로 실제 GMS를 한 번 불러 신장 175.0을 읽는 것을 확인했다. `tests.py`에 테스트 1개 추가, 추출 테스트 2개에 키 확인을 넣었다.
   - **그 밖:** `seed_demo.py`(체성분 기록에 프로필 키), `BodyCompositionConfirmView.vue`(측정 날짜 옆에 키 칸, 안내 문장), 샘플 `docs/api-samples/body/*.json`(`height_cm`)과 `profile/profile.json`(`preferred_weekdays`, `latest_inbody`). 샘플은 성민님 관리 규칙이라 알립니다.
-- [ ] **Y-19. 인바디 분석이 결과지에 없는 부위별 근육량을 채우지 않게 했어요 (마이그레이션 없음)** (`feature/inbody-no-guess`, 아래 작업 기록)
+  - 12/22 `migrate`(`profiles 0002`, `bodymetrics 0003`) 완료. `day_offsets_by_week`와 인바디 키·체중 연동을 읽어 봤고 고칠 곳은 없었다. `profile.json`, `body_compositions.json`을 실제 응답과 비교해 항목이 같은 것을 확인했다.
+- [x] **Y-19. 인바디 분석이 결과지에 없는 부위별 근육량을 채우지 않게 했어요 (마이그레이션 없음)** (`feature/inbody-no-guess`, 아래 작업 기록)
   - 부위별 근육량(kg)이 적혀 있지 않은 결과지를 올렸는데 숫자가 채워져 나왔다는 얘기가 있어서 고쳤습니다. 결과지에 없는 값은 꼭 비워 두는 쪽으로 맞췄어요.
   - **바뀐 성민님 파일:** `ai/prompts.py`(인바디 규칙 1·2·8·9·10번. 막대 길이, 백분율, 다른 값으로 짐작하거나 계산하지 말 것), `ai/inbody_response.schema.json`(`segmental_kg_printed`, `segmental_level_printed` 참/거짓 추가, `required`에는 넣지 않음), `bodymetrics/services.py`(`clean_segments`: 두 값이 `true`일 때만 근육량·등급을 남기고, AI가 숫자를 줬는데 인쇄되지 않았다고 하면 비우고 안내), `bodymetrics/tests.py`(AI 답 예시 `AI_ANSWER`에 두 값 추가, 테스트 2개 추가).
   - **바뀌지 않은 것:** 추출 API 응답 형식, 저장 API, 화면. 두 값은 서버 안에서만 쓰고 브라우저에는 보내지 않는다. 답에 두 값이 없으면(예전 형식) 부위별 값은 비운다.
+  - 12/22 확인. 테스트 통과. 기획서의 AI 기능 설계 표에도 반영했다.
 
 ### 작업 기록
 
