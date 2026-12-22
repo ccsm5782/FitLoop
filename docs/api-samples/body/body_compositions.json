@@ -2,6 +2,7 @@
   {
     "id": 5,
     "measured_at": "2026-11-20",
+    "height_cm": 175.0,
     "weight_kg": 74.1,
     "skeletal_muscle_mass_kg": 31.5,
     "body_fat_mass_kg": 16.2,
@@ -15,6 +16,7 @@
   {
     "id": 6,
     "measured_at": "2026-12-04",
+    "height_cm": null,
     "weight_kg": 73.0,
     "skeletal_muscle_mass_kg": 31.8,
     "body_fat_mass_kg": 15.4,
@@ -49,6 +51,7 @@
   {
     "id": 7,
     "measured_at": "2026-12-16",
+    "height_cm": 175.0,
     "weight_kg": 72.4,
     "skeletal_muscle_mass_kg": 32.1,
     "body_fat_mass_kg": 14.8,
