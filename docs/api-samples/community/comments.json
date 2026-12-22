@@ -2,7 +2,7 @@
   {
     "id": 7,
     "post_id": 31,
-    "author": {"id": 5, "username": "fitjisu", "nickname": "지수"},
+    "author": {"id": 5, "nickname": "지수"},
     "content": "저도 다음 주에 도전해 볼게요!",
     "created_at": "2026-12-16T20:32:00+09:00",
     "updated_at": "2026-12-16T20:32:00+09:00"
