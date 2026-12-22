@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { moveToToday } from '@/api/replacements'
 import { getCurrentPlan, getTodayWorkout, startWorkout } from '@/api/workouts'
 import ExerciseImageGallery from '@/components/workout/ExerciseImageGallery.vue'
 import { EQUIPMENT, MUSCLES, dateLabel, errorMessage, exerciseName, todayText } from '@/utils/labels'
@@ -10,11 +11,21 @@ const day = ref(null)
 const plan = ref(null)
 const loading = ref(true)
 const starting = ref(false)
+const moving = ref(false)
+const movedFrom = ref(null) // 다른 날 운동을 오늘로 당겼으면 원래 날짜
 const error = ref('')
 const today = todayText()
 
 const nextDay = computed(() =>
   plan.value?.weeks.flatMap((week) => week.days).find((item) => item.scheduled_date > today),
+)
+// 쉬는 날에는 이번 주의 다음 운동을 오늘로 당겨서 할 수 있다 (서버도 같은 조건을 확인한다)
+function weekOf(text) {
+  const days = Math.round((new Date(`${text}T00:00:00`) - new Date(`${plan.value.start_date}T00:00:00`)) / 86400000)
+  return Math.floor(days / 7) + 1
+}
+const canPull = computed(() =>
+  Boolean(nextDay.value) && nextDay.value.status === 'PLANNED' && weekOf(nextDay.value.scheduled_date) === weekOf(today),
 )
 const totalSets = computed(() => day.value?.exercises.reduce((sum, item) => sum + item.target_sets, 0) ?? 0)
 
@@ -52,6 +63,18 @@ async function start() {
   catch (e) { error.value = errorMessage(e, '운동을 시작하지 못했습니다.') }
   finally { starting.value = false }
 }
+async function pull() {
+  const next = nextDay.value
+  const when = dateLabel(next.scheduled_date)
+  if (!confirm(`${when} ${next.title} 운동을 오늘로 옮길까요? ${when}은 쉬는 날이 돼요.`)) return
+  moving.value = true; error.value = ''
+  try {
+    const { data } = await moveToToday(next.id)
+    day.value = data.workout_day
+    movedFrom.value = data.moved_from
+  } catch (e) { error.value = errorMessage(e, '운동을 오늘로 옮기지 못했습니다.') }
+  finally { moving.value = false }
+}
 onMounted(load)
 </script>
 
@@ -64,6 +87,7 @@ onMounted(load)
       <button type="button" @click="load">다시 시도</button>
     </section>
     <template v-if="!loading && day">
+      <p v-if="movedFrom" class="moved" role="status">{{ dateLabel(movedFrom) }} 운동을 오늘로 옮겼어요. 그날은 쉬는 날이 돼요.</p>
       <section class="today">
         <div class="today-head">
           <div>
@@ -115,7 +139,11 @@ onMounted(load)
         <h2>오늘은 쉬는 날이에요</h2>
         <p v-if="nextDay" class="muted">다음 운동은 {{ dateLabel(nextDay.scheduled_date) }} {{ nextDay.title }}입니다.</p>
         <p v-else class="muted">예정된 운동이 더 없습니다. 새 플랜을 만들어 보세요.</p>
-        <RouterLink class="button" to="/plans">플랜 보기</RouterLink>
+        <p v-if="canPull" class="pull-note">컨디션이 좋으면 이 운동을 오늘 미리 할 수 있어요. 오늘로 옮기면 {{ dateLabel(nextDay.scheduled_date) }}은 쉬는 날이 돼요.</p>
+        <div class="rest-actions">
+          <button v-if="canPull" class="primary" type="button" :disabled="moving" @click="pull">{{ moving ? '옮기는 중...' : '오늘 하기' }}</button>
+          <RouterLink class="button" to="/plans">플랜 보기</RouterLink>
+        </div>
       </template>
       <template v-else>
         <h2>아직 플랜이 없어요</h2>
@@ -190,6 +218,10 @@ h1 { margin-bottom: 20px; }
 .notice { margin-top: 24px; }
 .empty { display: grid; gap: 10px; justify-items: start; padding: 24px; }
 .empty p { margin: 0; }
+/* 쉬는 날에 다음 운동을 오늘로 당기기 */
+.pull-note, .moved { padding: 10px 14px; background: #f5f9ff; border: 1px solid #d1e9ff; border-radius: 10px; color: #344054; font-size: 0.92rem; }
+.moved { margin: 0 0 16px; color: #175cd3; font-weight: 600; }
+.rest-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 @media (max-width: 760px) {
   .exercise { grid-template-columns: 1fr; gap: 14px; }

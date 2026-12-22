@@ -22,6 +22,7 @@ from replacements.views import (
     AlternativesView,
     DayExerciseDetailView,
     DayExercisesView,
+    MoveToTodayView,
     ReplaceView,
 )
 
@@ -36,6 +37,8 @@ urlpatterns = [
     # 운동 화면에서 운동 추가 (replacements 앱)
     path("api/workout-days/<int:pk>/exercise-options/", AddableExercisesView.as_view(), name="workout-day-options"),
     path("api/workout-days/<int:pk>/exercises/", DayExercisesView.as_view(), name="workout-day-exercises"),
+    # 쉬는 날에 다음 운동을 오늘로 당기기 (replacements 앱)
+    path("api/workout-days/<int:pk>/move-to-today/", MoveToTodayView.as_view(), name="workout-day-move-to-today"),
     path(
         "api/workout-days/<int:pk>/exercises/<int:planned_pk>/",
         DayExerciseDetailView.as_view(),

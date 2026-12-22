@@ -20,6 +20,11 @@ export function addExercise(workoutDayId, exerciseId) {
   return http.post(`/workout-days/${workoutDayId}/exercises/`, { exercise_id: exerciseId })
 }
 
+// 쉬는 날에 이번 주의 가장 가까운 다음 운동을 오늘로 당긴다. 원래 날짜는 쉬는 날이 된다
+export function moveToToday(workoutDayId) {
+  return http.post(`/workout-days/${workoutDayId}/move-to-today/`)
+}
+
 // 직접 추가한 운동을 기록하기 전에 뺀다
 export function removeAddedExercise(workoutDayId, plannedExerciseId) {
   return http.delete(`/workout-days/${workoutDayId}/exercises/${plannedExerciseId}/`)

@@ -149,6 +149,7 @@ id와 숫자는 모두 예시다. 운동 id는 import한 데이터에 따라 PC�
 | `exercises/detail.json` | `GET /api/exercises/{id}/` | 운동 사진 컴포넌트, 운동 상세 | D3 |
 | `exercises/alternatives.json` | `GET /api/exercises/{id}/alternatives/?reason=&pain_area=&workout_day_id=` | 대체 운동 모달 (상위 5개). `workout_day_id`는 선택이고, 주면 그날 계획에 이미 있는 운동을 후보에서 뺀다 | D4 |
 | `workouts/replace.request.json`, `workouts/replace.json` | `POST /api/workout-days/{id}/replace/` | 교체 후 오늘의 운동 화면 갱신 | D4 |
+| `workouts/move_to_today.json` | `POST /api/workout-days/{id}/move-to-today/` (본문 없음). 쉬는 날에 플랜의 같은 주에서 가장 가까운 예정 운동의 날짜를 오늘로 바꾼다. `workout_day`는 `today.json`과 같은 모양, `moved_from`은 원래 날짜. 오늘 운동이 이미 있거나, 다른 주이거나, 더 가까운 운동이 있거나, 시작·완료했거나, 지난 플랜이면 400 | 오늘의 운동 쉬는 날 카드의 "오늘 하기" 버튼 | 12/22 |
 
 ### 최성민이 만들고 김유민이 쓰는 것
 

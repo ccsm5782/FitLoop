@@ -10,8 +10,8 @@ from exercises.selectors import filter_exercises
 from exercises.serializers import ExerciseSummarySerializer
 from profiles.models import UserProfile
 from workouts.models import WorkoutDay
-from workouts.selectors import COMMON_EXERCISES, normalize_pain_areas
-from workouts.serializers import PlannedExerciseSerializer
+from workouts.selectors import COMMON_EXERCISES, normalize_pain_areas, workout_days
+from workouts.serializers import PlannedExerciseSerializer, WorkoutDaySerializer
 
 from . import services
 from .serializers import (
@@ -118,6 +118,19 @@ class DayExercisesView(APIView):
         exercise = get_object_or_404(Exercise, pk=body.validated_data["exercise_id"], is_active=True)
         planned = services.add_exercise(request.user, day, exercise)
         return Response(PlannedExerciseSerializer(planned).data, status=status.HTTP_201_CREATED)
+
+
+class MoveToTodayView(APIView):
+    """쉬는 날에 이번 주의 가장 가까운 다음 운동을 오늘로 당긴다. 원래 날짜는 쉬는 날이 된다."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        day, original = services.move_to_today(own_day(request.user, pk))
+        return Response({
+            "workout_day": WorkoutDaySerializer(workout_days().get(pk=day.pk)).data,
+            "moved_from": original.isoformat(),
+        })
 
 
 class DayExerciseDetailView(APIView):

@@ -1,4 +1,4 @@
-"""대체 후보 규칙(명세서 12절), 운동 교체, 운동 화면에서 운동 추가 API 테스트."""
+"""대체 후보 규칙(명세서 12절), 운동 교체, 운동 화면에서 운동 추가, 다음 운동을 오늘로 당기기 API 테스트."""
 
 from datetime import timedelta
 from unittest.mock import patch
@@ -7,6 +7,7 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from ai.exceptions import GMSTimeoutError
+from attendance.services import planned_dates
 from bodymetrics.models import BodyComposition
 from workouts.models import ExercisePreference, PlannedExercise, PlanWeek, WorkoutDay, WorkoutPlan, WorkoutSession
 from workouts.test_routine import create_exercise, create_profile, create_user
@@ -290,3 +291,71 @@ class AddExerciseTests(ReplacementTestCase):
         common = [self.squat.id, self.lunge.id, self.goblet.id, self.leg_press.id]
         self.assertEqual(ids, [*common, self.bench.id, self.front_squat.id])
 
+
+class MoveToTodayTests(APITestCase):
+    """어제 시작한 플랜. 오늘(화)은 쉬는 날이고 다음 운동은 내일(수), 그다음은 모레+1(금)이다."""
+
+    def setUp(self):
+        self.user = create_user()
+        self.client.force_authenticate(self.user)
+        self.today = timezone.localdate()
+        start = self.today - timedelta(days=1)
+        self.plan = WorkoutPlan.objects.create(
+            user=self.user, title="플랜", goal="HEALTH", start_date=start, end_date=start + timedelta(days=27)
+        )
+        self.week1 = PlanWeek.objects.create(plan=self.plan, week_number=1)
+        self.week2 = PlanWeek.objects.create(plan=self.plan, week_number=2)
+        self.yesterday = self.day(self.week1, -1, "하체")
+        self.next = self.day(self.week1, 1, "가슴·삼두")
+        self.later = self.day(self.week1, 3, "등·이두")
+        self.next_week = self.day(self.week2, 6, "하체")
+        PlannedExercise.objects.create(
+            workout_day=self.next, exercise=create_exercise("Bench_Press"), order=1, target_sets=3,
+            target_reps_min=8, target_reps_max=12, rest_seconds=90,
+        )
+
+    def day(self, week, offset, title):
+        return WorkoutDay.objects.create(
+            week=week, scheduled_date=self.today + timedelta(days=offset), title=title, estimated_minutes=60
+        )
+
+    def move(self, day, status=200):
+        res = self.client.post(f"/api/workout-days/{day.id}/move-to-today/")
+        self.assertEqual(res.status_code, status, res.data)
+        return res.data
+
+    def test_moves_the_next_workout_to_today(self):
+        data = self.move(self.next)
+        self.assertEqual(data["workout_day"]["scheduled_date"], self.today.isoformat())
+        self.assertEqual(data["moved_from"], (self.today + timedelta(days=1)).isoformat())
+        self.assertEqual(len(data["workout_day"]["exercises"]), 1)
+        # 오늘의 운동이 되고 바로 시작할 수 있다. 원래 날짜(수)는 쉬는 날이 된다
+        self.assertEqual(self.client.get("/api/workouts/today/").data["workout_day"]["id"], self.next.id)
+        self.assertEqual(self.client.post(f"/api/workout-days/{self.next.id}/start/").status_code, 201)
+        dates = planned_dates(self.user, self.today + timedelta(days=1))
+        self.assertIn(self.today, dates)
+        self.assertNotIn(self.today + timedelta(days=1), dates)
+
+    def test_only_the_nearest_workout_of_this_week(self):
+        self.assertIn("가장 가까운", str(self.move(self.later, 400)))
+        self.next.delete()
+        self.later.delete()
+        self.assertIn("이번 주", str(self.move(self.next_week, 400)))
+
+    def test_not_when_today_already_has_a_workout(self):
+        self.day(self.week1, 0, "오늘 운동")
+        self.assertIn("오늘 할 운동", str(self.move(self.next, 400)))
+
+    def test_past_started_or_archived_days_stay(self):
+        self.move(self.yesterday, 400)
+        self.next.status = WorkoutDay.Status.IN_PROGRESS
+        self.next.save(update_fields=["status"])
+        self.move(self.next, 400)
+        self.plan.status = WorkoutPlan.Status.ARCHIVED
+        self.plan.save(update_fields=["status"])
+        self.move(self.later, 400)
+        self.assertEqual(WorkoutDay.objects.get(pk=self.later.pk).scheduled_date, self.today + timedelta(days=3))
+
+    def test_other_users_day_is_404(self):
+        self.client.force_authenticate(create_user(username="jisu", nickname="지수"))
+        self.move(self.next, 404)
