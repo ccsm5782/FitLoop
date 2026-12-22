@@ -167,6 +167,18 @@
         }
       }
     },
+    "segmental_kg_printed": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "segmental_level_printed": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
     "confidence": {
       "type": "number",
       "minimum": 0,

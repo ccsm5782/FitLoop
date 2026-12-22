@@ -130,7 +130,11 @@ def clean_result(result):
         "measured_at": measured_at,
         **values,
         "inbody_score": score,
-        "segmental_muscle": clean_segments(result.get("segmental_muscle"), messages),
+        "segmental_muscle": clean_segments(
+            result.get("segmental_muscle"), messages,
+            kg_printed=result.get("segmental_kg_printed") is True,
+            level_printed=result.get("segmental_level_printed") is True,
+        ),
         "confidence": round(float(result["confidence"]), 2),
         "warnings": messages,
     }
@@ -144,20 +148,32 @@ def normalize_level(text):
     return key.upper() if key.upper() in LEVELS else LEVEL_ALIASES.get(key.lower())
 
 
-def clean_segments(raw, messages):
-    """AI가 읽은 부위별 근육 분석을 다섯 부위 형식으로 맞춘다. 읽은 부위가 없으면 None."""
+def is_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def clean_segments(raw, messages, kg_printed=False, level_printed=False):
+    """AI가 읽은 부위별 근육 분석을 다섯 부위 형식으로 맞춘다. 읽은 부위가 없으면 None.
+
+    결과지에 근육량 숫자나 등급이 인쇄되어 있다고 AI가 답한 경우에만 그 값을 남긴다.
+    막대 길이나 다른 값으로 짐작한 숫자가 사용자 화면에 채워지지 않게 한다.
+    """
     if not isinstance(raw, dict):
         return None
+    items = {key: raw.get(key) if isinstance(raw.get(key), dict) else {} for key in SEGMENTS}
+    if not kg_printed and any(is_number(item.get("kg")) for item in items.values()):
+        messages.append("결과지에서 부위별 근육량(kg) 숫자를 찾지 못해 비워 두었습니다. 결과지에 있으면 직접 입력해 주세요.")
+    if not level_printed and any(item.get("level") is not None for item in items.values()):
+        messages.append("결과지에서 부위별 등급 표시를 찾지 못해 비워 두었습니다. 결과지에 있으면 직접 골라 주세요.")
     segments = {}
     unknown_level = False
     for key, (label, low, high) in SEGMENTS.items():
-        item = raw.get(key) if isinstance(raw.get(key), dict) else {}
-        kg = item.get("kg")
-        kg = round(float(kg), 1) if isinstance(kg, (int, float)) and not isinstance(kg, bool) else None
+        item = items[key]
+        kg = round(float(item["kg"]), 1) if kg_printed and is_number(item.get("kg")) else None
         if kg is not None and not low <= kg <= high:
             messages.append(f"{label} 근육량이 일반적인 범위를 벗어납니다. 결과지와 비교해 주세요.")
-        level = normalize_level(item.get("level"))
-        unknown_level = unknown_level or (item.get("level") is not None and level is None)
+        level = normalize_level(item.get("level")) if level_printed else None
+        unknown_level = unknown_level or (level_printed and item.get("level") is not None and level is None)
         segments[key] = {"kg": kg, "level": level}
     if unknown_level:
         messages.append("부위별 등급 일부를 확인하지 못했습니다. 결과지를 보고 골라 주세요.")

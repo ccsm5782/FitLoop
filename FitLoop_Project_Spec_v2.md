@@ -785,7 +785,7 @@ flowchart LR
 6. 추출값과 confidence·warnings만 브라우저에 반환
 7. 사용자가 확인·수정한 뒤 별도 API로 저장
 
-추출 항목: `measured_at`, `weight_kg`, `skeletal_muscle_mass_kg`, `body_fat_mass_kg`, `body_fat_percentage`, `bmi`, `inbody_score`(인바디 점수), `segmental_muscle`(부위별 근육: `trunk`, `left_arm`, `right_arm`, `left_leg`, `right_leg`마다 `kg`과 `level` `UNDER`/`NORMAL`/`OVER`). 보이지 않는 값은 추측하지 않고 `null`로 반환한다.
+추출 항목: `measured_at`, `weight_kg`, `skeletal_muscle_mass_kg`, `body_fat_mass_kg`, `body_fat_percentage`, `bmi`, `inbody_score`(인바디 점수), `segmental_muscle`(부위별 근육: `trunk`, `left_arm`, `right_arm`, `left_leg`, `right_leg`마다 `kg`과 `level` `UNDER`/`NORMAL`/`OVER`). 보이지 않는 값은 추측하지 않고 `null`로 반환한다. 부위별 근육량과 등급은 AI가 결과지에 인쇄되어 있다고 답한 경우(`segmental_kg_printed`, `segmental_level_printed`가 `true`)에만 남기고, 아니면 서버가 비운다.
 
 ---
 

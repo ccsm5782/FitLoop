@@ -29,6 +29,8 @@ AI_RESULT = {
     "body_fat_mass_kg": 14.8, "body_fat_percentage": 20.4, "bmi": 23.6, "inbody_score": 73,
     "segmental_muscle": SEGMENTS, "confidence": 0.91, "warnings": [],
 }
+# AI 답에는 결과지에 부위별 근육량·등급이 인쇄되어 있었는지도 들어 있다 (추출 API 응답에는 없음)
+AI_ANSWER = {**AI_RESULT, "segmental_kg_printed": True, "segmental_level_printed": True}
 
 
 def image_file(name="inbody.png", content_type="image/png", image_format="PNG", size=(60, 80)):
@@ -48,7 +50,7 @@ class ExtractTests(BodyTestCase):
         super().setUp()
         patcher = patch("bodymetrics.services.GMSClient")
         self.generate_json = patcher.start().return_value.generate_json
-        self.generate_json.return_value = dict(AI_RESULT)
+        self.generate_json.return_value = dict(AI_ANSWER)
         self.addCleanup(patcher.stop)
         # 임시 파일이 남는지 확인할 수 있도록 테스트 전용 폴더를 쓴다
         folder = tempfile.TemporaryDirectory()
@@ -65,7 +67,7 @@ class ExtractTests(BodyTestCase):
         def check_temp_file(**kwargs):
             self.assertEqual(len(list(self.temp_dir.iterdir())), 1)
             self.assertTrue(kwargs["image"].startswith(b"\xff\xd8"))
-            return dict(AI_RESULT)
+            return dict(AI_ANSWER)
 
         self.generate_json.side_effect = check_temp_file
         res = self.extract()
@@ -105,7 +107,7 @@ class ExtractTests(BodyTestCase):
 
     def test_missing_and_strange_values(self):
         self.generate_json.return_value = {
-            **AI_RESULT, "measured_at": "2999-01-01", "bmi": None, "weight_kg": 724, "height_cm": 17.5,
+            **AI_ANSWER, "measured_at": "2999-01-01", "bmi": None, "weight_kg": 724, "height_cm": 17.5,
         }
         res = self.extract()
         self.assertIsNone(res.data["measured_at"])
@@ -121,7 +123,7 @@ class ExtractTests(BodyTestCase):
             "trunk": {"kg": 24.6, "level": "표준"}, "left_arm": {"kg": 3.2, "level": "표준 이하"},
             "right_arm": {"kg": 33, "level": "Over"}, "left_leg": {"kg": None, "level": "모르겠음"},
         }
-        self.generate_json.return_value = {**AI_RESULT, "inbody_score": 72.6, "segmental_muscle": segments}
+        self.generate_json.return_value = {**AI_ANSWER, "inbody_score": 72.6, "segmental_muscle": segments}
         res = self.extract()
         self.assertEqual(res.status_code, 200, res.data)
         self.assertEqual(res.data["inbody_score"], 73)
@@ -133,6 +135,37 @@ class ExtractTests(BodyTestCase):
         text = " ".join(res.data["warnings"])
         self.assertIn("오른팔 근육량이 일반적인 범위", text)
         self.assertIn("부위별 등급 일부", text)
+
+    def test_segment_kg_not_printed_is_left_blank(self):
+        # 결과지에 근육량 숫자가 없는데 AI가 막대 등을 보고 숫자를 채운 경우: 숫자는 비우고 등급만 남긴다
+        self.generate_json.return_value = {**AI_ANSWER, "segmental_kg_printed": False}
+        res = self.extract()
+        self.assertEqual(res.status_code, 200, res.data)
+        result = res.data["segmental_muscle"]
+        self.assertEqual([result[key]["kg"] for key in SEGMENTS], [None] * 5)
+        self.assertEqual([result[key]["level"] for key in SEGMENTS], [item["level"] for item in SEGMENTS.values()])
+        self.assertIn("부위별 근육량(kg) 숫자를 찾지 못해", " ".join(res.data["warnings"]))
+
+        # AI가 처음부터 숫자를 비워 두었으면 안내도 붙이지 않는다
+        levels_only = {key: {"kg": None, "level": item["level"]} for key, item in SEGMENTS.items()}
+        self.generate_json.return_value = {**AI_ANSWER, "segmental_kg_printed": False, "segmental_muscle": levels_only}
+        res = self.extract()
+        self.assertEqual(res.data["segmental_muscle"], levels_only)
+        self.assertEqual(res.data["warnings"], [])
+
+    def test_segments_are_blank_unless_marked_printed(self):
+        # 인쇄 여부를 답하지 않았거나 둘 다 아니라고 하면 부위별 값을 하나도 채우지 않는다
+        answers = (
+            dict(AI_RESULT),
+            {**AI_ANSWER, "segmental_kg_printed": False, "segmental_level_printed": False},
+            {**AI_ANSWER, "segmental_kg_printed": "true", "segmental_level_printed": 1},
+        )
+        for answer in answers:
+            self.generate_json.return_value = answer
+            res = self.extract()
+            self.assertEqual(res.status_code, 200, res.data)
+            self.assertIsNone(res.data["segmental_muscle"])
+            self.assertEqual(res.data["weight_kg"], 72.4)
 
     def test_old_answer_without_new_items_still_works(self):
         answer = dict(AI_RESULT)
