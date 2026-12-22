@@ -187,7 +187,7 @@ onMounted(async () => {
         </p>
       </div>
 
-      <RoutineSnapshotCard v-if="preview" :snapshot="preview" />
+      <RoutineSnapshotCard v-if="preview" :snapshot="preview" start-open />
 
       <label class="check">
         <input v-model="form.show_set_details" type="checkbox" />
