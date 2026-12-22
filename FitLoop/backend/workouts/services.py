@@ -28,8 +28,10 @@ from .models import (
     WorkoutSession,
 )
 from .selectors import (
+    NEW_ROUTINE_MIN_RATINGS,
     body_summary,
     clean_weight,
+    disliked_exercise_ids,
     get_current_plan,
     is_hold,
     normalize_muscles,
@@ -68,7 +70,8 @@ def generate_plan(user):
     profile = UserProfile.objects.filter(user=user).first()
     if profile is None:
         raise ValidationError({"detail": "프로필을 먼저 작성해 주세요."})
-    candidates = select_candidates(profile)
+    # 5번 이상 평가했는데 평균이 1점 미만인 운동은 새 루틴 후보에서 뺀다
+    candidates = select_candidates(profile, exclude_ids=disliked_exercise_ids(user, NEW_ROUTINE_MIN_RATINGS))
     if not candidates:
         raise ValidationError({"detail": "조건에 맞는 운동이 없습니다. 운동 데이터를 먼저 가져왔는지 확인해 주세요."})
 

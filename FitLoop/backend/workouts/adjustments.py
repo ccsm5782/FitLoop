@@ -20,7 +20,7 @@ from ai.schemas import ADJUST_RESPONSE_SCHEMA
 from profiles.models import UserProfile
 
 from .models import ExerciseLog, ExercisePreference, PlannedExercise, PlanWeek, WorkoutDay, WorkoutSession
-from .selectors import is_risky, normalize_pain_areas, select_candidates
+from .selectors import disliked_exercise_ids, is_risky, normalize_pain_areas, select_candidates
 from .services import WEEKS, build_planned_exercises, candidate_lines, find_week_errors, request_valid_json
 
 logger = logging.getLogger(__name__)
@@ -55,11 +55,8 @@ def adjust_next_week(user, plan):
         raise ValidationError({"detail": "이번 주에 완료한 운동이 없습니다. 운동을 완료한 뒤 조정해 주세요."})
 
     intensity = decide_intensity(summary["completion_rate"], summary["average_rpe"], bool(summary["pain_areas"]))
-    exclude_ids = {log.exercise_id for log in summary["pain_logs"]} | set(
-        # 평균 0점대는 매우 불만족이라 다음 주에서 뺀다
-        ExercisePreference.objects.filter(user=user, rating_count__gt=0, rating_avg__lt=1)
-        .values_list("exercise_id", flat=True)
-    )
+    # 평균 0점대는 매우 불만족이라 한 번만 평가했어도 다음 주에서 뺀다
+    exclude_ids = {log.exercise_id for log in summary["pain_logs"]} | disliked_exercise_ids(user)
     candidates = select_candidates(profile, summary["pain_areas"], exclude_ids)
     pain_areas = normalize_pain_areas([*profile.pain_areas, *summary["pain_areas"]])
     allowed = {exercise.id: exercise for exercise in candidates}

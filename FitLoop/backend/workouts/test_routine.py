@@ -13,7 +13,7 @@ from bodymetrics.models import BodyComposition
 from exercises.models import Exercise
 from profiles.models import UserProfile
 
-from .models import WorkoutDay, WorkoutPlan
+from .models import ExercisePreference, WorkoutDay, WorkoutPlan
 from .selectors import normalize_pain_areas, select_candidates
 from .services import day_offsets_by_week
 
@@ -153,6 +153,20 @@ class PlanGenerateTests(RoutineTestCase):
         create_profile(self.user)
         self.client.post(GENERATE_URL)
         self.assertIn("체성분: 기록 없음 (키와 체중으로 판단)", str(self.generate_json.call_args.kwargs["messages"]))
+
+    def test_new_routine_skips_exercises_rated_under_1_five_times(self):
+        create_profile(self.user)
+        disliked, few_ratings, one_point = self.exercises[:3]
+        for exercise, avg, count in ((disliked, 0.8, 5), (few_ratings, 0, 4), (one_point, 1, 10)):
+            ExercisePreference.objects.create(user=self.user, exercise=exercise, rating_avg=avg, rating_count=count)
+        self.generate_json.return_value = make_routine([e.id for e in self.exercises[1:]])
+        res = self.client.post(GENERATE_URL)
+        self.assertEqual(res.status_code, 201, res.data)
+        candidates = self.generate_json.call_args.kwargs["messages"][1]["content"]
+        # 5번 이상 평가했고 평균 1점 미만인 운동만 빠진다
+        self.assertNotIn(f"{disliked.id}|{disliked.name_en}|", candidates)
+        for kept in (few_ratings, one_point, self.exercises[3]):
+            self.assertIn(f"{kept.id}|{kept.name_en}|", candidates)
 
     def test_profile_and_exercises_are_required(self):
         res = self.client.post(GENERATE_URL)
