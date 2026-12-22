@@ -96,8 +96,13 @@ onMounted(load)
         :session-id="session.id" :planned="item" :log="logFor(item)" :readonly="finished" @saved="onSaved"
       >
         <template #actions>
-          <p v-if="logFor(item)?.pain_occurred" class="notice">통증이 있었다면 부담이 적은 운동으로 바꿔 보세요.</p>
-          <button type="button" @click="replacing = item">대체 운동</button>
+          <!-- 통증을 기록한 종목은 대체 창이 "통증"과 그 부위를 고른 채로 열린다 -->
+          <p v-if="logFor(item)?.pain_occurred" class="notice">
+            통증({{ PAIN_AREAS[logFor(item).pain_area] ?? '부위 미선택' }})을 기록했어요. 부담이 적은 운동으로 바꿔 보세요.
+          </p>
+          <button type="button" :class="{ primary: logFor(item)?.pain_occurred }" @click="replacing = item">
+            {{ logFor(item)?.pain_occurred ? '통증에 맞는 대체 운동 보기' : '대체 운동' }}
+          </button>
         </template>
       </ExerciseLogCard>
       <ReplaceExerciseModal
