@@ -185,6 +185,14 @@ class CalendarTests(APITestCase):
         rows = calendar(self.user, date(2026, 12, 1), today=self.TODAY)["days"]
         self.assertEqual([(row["date"], row["workout_day"]["title"]) for row in rows], [("2026-12-02", "하체"), ("2026-12-09", "하체")])
 
+    def test_plan_period_tells_rest_day_from_no_plan(self):
+        data = calendar(self.user, date(2026, 12, 1), today=self.TODAY)
+        self.assertEqual(data["plan"], {"start_date": "2026-12-07", "end_date": "2027-01-03"})
+        # 보관된 플랜만 있으면 지금 플랜이 없는 것이다
+        self.plan.status = WorkoutPlan.Status.ARCHIVED
+        self.plan.save(update_fields=["status"])
+        self.assertIsNone(calendar(self.user, date(2026, 12, 1), today=self.TODAY)["plan"])
+
     def test_other_users_records_not_included(self):
         other = create_user(username="jisu", nickname="지수")
         week = self.make_plan(other, date(2026, 12, 7)).weeks.get()
