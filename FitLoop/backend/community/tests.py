@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.utils import timezone
@@ -143,6 +144,14 @@ class PostReadUpdateDeleteTests(CommunityTestBase):
         self.assertEqual(item["like_count"], 1)
         self.assertEqual(item["comment_count"], 1)
         self.assertFalse(item["is_liked"])
+
+    def test_author_streak_is_counted_once_per_author(self):
+        CommunityPost.objects.create(author=self.me, title="두 번째", content="완료")
+        CommunityPost.objects.create(author=self.other, title="성민 후기", content="완료")
+        with patch("community.serializers.current_streak", side_effect=lambda user: 3 if user == self.me else 0) as streak:
+            res = self.client.get(POSTS)
+        self.assertEqual({item["author"]["nickname"]: item["author_streak"] for item in res.data["results"]}, {"유민": 3, "성민": 0})
+        self.assertEqual(streak.call_count, 2)  # 글은 3개, 작성자는 2명
 
     def test_mine_filter(self):
         self.client.force_authenticate(self.other)

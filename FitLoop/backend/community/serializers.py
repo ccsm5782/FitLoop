@@ -2,6 +2,7 @@ from django.db import IntegrityError, transaction
 from rest_framework import serializers
 
 from accounts.serializers import UserSerializer
+from attendance.services import current_streak
 from workouts.models import WorkoutSession
 
 from .models import Comment, CommunityPost
@@ -17,15 +18,23 @@ class PostSerializer(serializers.ModelSerializer):
     like_count = serializers.IntegerField(read_only=True)
     comment_count = serializers.IntegerField(read_only=True)
     is_liked = serializers.BooleanField(read_only=True)
+    author_streak = serializers.SerializerMethodField()
 
     class Meta:
         model = CommunityPost
         fields = (
             "id", "author", "workout_session_id", "title", "content",
             "show_set_details", "routine_snapshot",
-            "like_count", "comment_count", "is_liked",
+            "like_count", "comment_count", "is_liked", "author_streak",
             "created_at", "updated_at",
         )
+
+    def get_author_streak(self, obj):
+        """피드의 "🔥 N회 연속" 배지 (명세서 5절 목업). 한 목록 안에서는 작성자마다 한 번만 계산한다."""
+        cache = self.context.setdefault("author_streaks", {})
+        if obj.author_id not in cache:
+            cache[obj.author_id] = current_streak(obj.author)
+        return cache[obj.author_id]
 
     def get_routine_snapshot(self, obj):
         return public_snapshot(obj.routine_snapshot, obj.show_set_details)
