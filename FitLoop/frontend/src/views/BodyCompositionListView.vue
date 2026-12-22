@@ -46,12 +46,13 @@ const chart = computed(() => ({
   labels: chartRows.value.map((item) => shortDate(item.measured_at)),
   datasets: [{ label: selected.value.label, data: chartRows.value.map((item) => item[selectedKey.value]), color: LINE_COLOR }],
 }))
-// 처음 기록부터 지금까지 얼마나 바뀌었는지
+// 처음 기록부터 지금까지 얼마나 바뀌었는지. 색은 위 카드와 같은 규칙(tone)
 const sinceFirst = computed(() => {
   const rows = chartRows.value
-  if (rows.length < 2) return ''
-  const { key, unit, digits } = selected.value
-  return `처음(${shortDate(rows[0].measured_at)}) 대비 ${formatChange(rows.at(-1)[key] - rows[0][key], unit, digits)}`
+  if (rows.length < 2) return null
+  const metric = selected.value
+  const diff = rows.at(-1)[metric.key] - rows[0][metric.key]
+  return { date: shortDate(rows[0].measured_at), change: formatChange(diff, metric.unit, metric.digits), tone: tone(metric, diff) }
 })
 
 // 부위별 분석이 있는 마지막 기록과 그 앞 기록
@@ -116,7 +117,9 @@ onMounted(load)
         </div>
         <div class="row between chart-head">
           <h3>{{ selected.label }} 변화</h3>
-          <span class="muted">{{ sinceFirst }}</span>
+          <span v-if="sinceFirst" class="muted since">
+            처음({{ sinceFirst.date }}) 대비 <span class="change" :class="sinceFirst.tone">{{ sinceFirst.change }}</span>
+          </span>
         </div>
         <ChartCanvas
           v-if="chartRows.length" type="line" point-labels :height="240"
@@ -181,6 +184,7 @@ onMounted(load)
 .change.good { color: #067647; }
 .change.bad { color: #b42318; }
 .chart-head { margin: 20px 0 4px; }
+.since .change { margin-left: 2px; }
 .table-wrap { margin-top: 12px; } /* 표 모양은 styles/table.css */
 .delete { padding: 4px 10px; font-size: 0.85rem; color: #b42318; border-color: #fda29b; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
