@@ -51,7 +51,7 @@ class RecordAttendanceTests(SessionTestCase):
 
     def test_same_day_counts_once(self):
         self.finish()
-        self.plan_exercise(self.next_day, self.squat, 1)
+        self.plan_exercise(self.move_to_yesterday(self.next_day), self.squat, 1)
         planned = self.next_day.planned_exercises.get()
         attendance = self.finish(self.next_day, planned_exercise_id=planned.id)
         self.assertEqual((attendance["created"], attendance["current_streak"]), (False, 1))

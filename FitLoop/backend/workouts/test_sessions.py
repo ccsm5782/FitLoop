@@ -36,6 +36,12 @@ class SessionTestCase(APITestCase):
             target_reps_min=8, target_reps_max=12, rest_seconds=90,
         )
 
+    def move_to_yesterday(self, day):
+        """미래 날짜의 운동은 시작할 수 없으므로, 다른 날 운동이 필요한 테스트는 어제로 옮겨 둔다."""
+        day.scheduled_date = timezone.localdate() - timedelta(days=1)
+        day.save(update_fields=["scheduled_date"])
+        return day
+
     def start(self, day=None):
         return self.client.post(f"/api/workout-days/{(day or self.day).id}/start/")
 
@@ -67,6 +73,14 @@ class SessionStartTests(SessionTestCase):
     def test_cannot_start_archived_plan(self):
         WorkoutPlan.objects.update(status="ARCHIVED")
         self.assertEqual(self.start().status_code, 400)
+
+    def test_future_day_cannot_start_but_past_day_can(self):
+        """Y-10: 오늘보다 뒤인 날은 시작할 수 없다. 지난 날은 늦게라도 할 수 있다."""
+        res = self.start(self.next_day)
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("아직 운동할 날이 아닙니다", res.data["detail"])
+        self.assertFalse(WorkoutSession.objects.exists())
+        self.assertEqual(self.start(self.move_to_yesterday(self.next_day)).status_code, 201)
 
     def test_other_user_gets_404(self):
         session_id = self.start().data["id"]
@@ -129,7 +143,7 @@ class ExerciseLogTests(SessionTestCase):
     def test_preference_accumulates_over_sessions(self):
         self.log(self.session_id, satisfaction=5)
         self.complete(self.session_id)
-        planned = self.plan_exercise(self.next_day, self.squat, 1)
+        planned = self.plan_exercise(self.move_to_yesterday(self.next_day), self.squat, 1)
         self.log(self.start(self.next_day).data["id"], planned_exercise_id=planned.id, satisfaction=2)
         preference = ExercisePreference.objects.get(user=self.user, exercise=self.squat)
         self.assertEqual((preference.rating_avg, preference.rating_count, preference.last_rating), (3.5, 2, 2))

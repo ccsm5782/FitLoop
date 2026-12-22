@@ -12,6 +12,8 @@ const attendance = ref(null)
 const loading = ref(true)
 const completing = ref(false)
 const loadError = ref('')
+// 없는 기록(404)이면 다시 시도해도 같으므로 "오늘의 운동" 링크를 보여 준다 (Y-10)
+const notFound = ref(false)
 const error = ref('')
 const form = reactive({ overall_rpe: null, pain_occurred: false, pain_area: null, feedback_note: '' })
 // 대체 운동 모달을 연 계획 운동 (김유민)
@@ -36,8 +38,12 @@ const missedAttendance = computed(() => attendance.value && !attendance.value.cr
 
 async function load() {
   loadError.value = ''
+  notFound.value = false
   try { session.value = (await getSession(route.params.id)).data }
-  catch (e) { loadError.value = errorMessage(e, '운동 기록을 불러오지 못했습니다.') }
+  catch (e) {
+    notFound.value = e.response?.status === 404
+    loadError.value = errorMessage(e, '운동 기록을 불러오지 못했습니다.')
+  }
   finally { loading.value = false }
 }
 
@@ -73,7 +79,8 @@ onMounted(load)
     <p v-if="loading">불러오는 중...</p>
     <section v-else-if="loadError" class="card">
       <p class="error" role="alert">{{ loadError }}</p>
-      <button type="button" @click="load">다시 시도</button>
+      <RouterLink v-if="notFound" class="button primary" to="/workout/today">오늘의 운동</RouterLink>
+      <button v-else type="button" @click="load">다시 시도</button>
     </section>
     <template v-else>
       <h1>{{ session.workout_day.title }}</h1>
