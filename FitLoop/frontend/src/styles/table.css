@@ -1,0 +1,17 @@
+/* 격자 표 (김유민): 둥근 테두리 안에 칸마다 선, 연한 회색 머리줄, 숫자는 오른쪽 정렬·같은 폭 숫자.
+   쓰는 곳: 대시보드 "표로 보기", 체성분 기록 화면의 부위별 표와 전체 기록.
+   <div class="table-wrap"><table class="grid-table">...</table></div> 로 쓴다. */
+.table-wrap { overflow-x: auto; background: #fff; border: 1px solid #e4e7ec; border-radius: 12px; }
+.grid-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.grid-table th, .grid-table td { padding: 9px 14px; border: 1px solid #eaecf0; color: #344054; text-align: left; white-space: nowrap; }
+.grid-table thead th { background: #f9fafb; color: #475467; font-size: 0.82rem; font-weight: 600; }
+.grid-table tbody th { color: #101828; font-weight: 600; }
+/* 바깥 테두리는 .table-wrap이 그리므로 표 가장자리 선은 지운다 */
+.grid-table thead tr > * { border-top: 0; }
+.grid-table tbody tr:last-child > * { border-bottom: 0; }
+.grid-table tr > :first-child { border-left: 0; }
+.grid-table tr > :last-child { border-right: 0; }
+.grid-table tbody tr:hover > * { background: #f5f9ff; }
+.grid-table .num { text-align: right; }
+.grid-table td.num { color: #101828; font-weight: 600; }
+.grid-table .center { text-align: center; }

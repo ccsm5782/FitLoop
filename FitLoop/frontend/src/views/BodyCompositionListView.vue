@@ -19,9 +19,7 @@ const newestFirst = computed(() => [...records.value].reverse())
 // 항목마다 값이 있는 기록만 모은다. 점수나 부위별 분석은 없는 기록도 있다.
 const rowsWith = (key) => records.value.filter((item) => item[key] !== null && item[key] !== undefined)
 
-const NOTES = {
-  good: '이전보다 좋아졌어요', bad: '이전보다 아쉬워요', same: '이전 측정 대비', neutral: '이전 측정 대비',
-}
+// 화살표 색: 좋아지면 초록, 나빠지면 빨강, 좋고 나쁨이 없는 항목(체중·BMI)은 회색
 function tone(metric, diff) {
   if (Number(diff.toFixed(metric.digits)) === 0) return 'same'
   if (!metric.better) return 'neutral'
@@ -39,7 +37,7 @@ const cards = computed(() => METRICS.map((metric) => {
   if (!previous) return { ...metric, value, when, change: '', tone: 'none', note: '비교할 이전 기록이 없어요' }
   const diff = latest[metric.key] - previous[metric.key]
   const result = tone(metric, diff)
-  return { ...metric, value, when, change: formatChange(diff, metric.unit, metric.digits), tone: result, note: NOTES[result] }
+  return { ...metric, value, when, change: formatChange(diff, metric.unit, metric.digits), tone: result, note: '' }
 }))
 
 const selected = computed(() => METRICS.find((metric) => metric.key === selectedKey.value))
@@ -112,7 +110,7 @@ onMounted(load)
             <span class="muted label">{{ card.label }}</span>
             <strong>{{ card.value }}</strong>
             <span v-if="card.change" class="change" :class="card.tone">{{ card.change }}</span>
-            <span class="muted note">{{ card.note }}</span>
+            <span v-if="card.note" class="muted note">{{ card.note }}</span>
             <span v-if="card.when" class="muted note">{{ card.when }}</span>
           </button>
         </div>
@@ -130,7 +128,7 @@ onMounted(load)
 
       <section class="card">
         <h2>부위별 근육 분석</h2>
-        <p class="muted hint">안쪽부터 표준이하, 표준, 표준이상이에요. 점에 마우스를 올리면 근육량이 보여요.</p>
+        <p class="muted hint">안쪽부터 표준이하, 표준, 표준이상이에요.</p>
         <SegmentRadar v-if="segmentRows.length" :current="segmentRows.at(-1)" :previous="segmentRows.at(-2) ?? null" />
         <p v-else class="muted">부위별 근육 분석이 있는 기록이 아직 없어요. 결과지를 올리거나 직접 입력하면 몸통·팔·다리 등급을 보여 드려요.</p>
       </section>
@@ -138,22 +136,22 @@ onMounted(load)
       <section class="card">
         <h2>전체 기록</h2>
         <p v-if="deleteError" class="error" role="alert">{{ deleteError }}</p>
-        <div class="table">
-          <table>
+        <div class="table-wrap">
+          <table class="grid-table">
             <thead>
               <tr>
                 <th scope="col">측정일</th>
-                <th v-for="metric in METRICS" :key="metric.key" scope="col">{{ metric.unit && metric.unit !== '점' ? `${metric.label}(${metric.unit})` : metric.label }}</th>
-                <th scope="col">입력</th>
+                <th v-for="metric in METRICS" :key="metric.key" scope="col" class="num">{{ metric.unit && metric.unit !== '점' ? `${metric.label}(${metric.unit})` : metric.label }}</th>
+                <th scope="col" class="center">입력</th>
                 <th scope="col"><span class="sr-only">삭제</span></th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="item in newestFirst" :key="item.id">
                 <td>{{ item.measured_at }}</td>
-                <td v-for="metric in METRICS" :key="metric.key">{{ formatValue(item[metric.key], '', metric.digits) }}</td>
-                <td>{{ item.source === 'IMAGE' ? '이미지' : '직접' }}</td>
-                <td>
+                <td v-for="metric in METRICS" :key="metric.key" class="num">{{ formatValue(item[metric.key], '', metric.digits) }}</td>
+                <td class="center">{{ item.source === 'IMAGE' ? '이미지' : '직접' }}</td>
+                <td class="center">
                   <button
                     type="button" class="delete" :disabled="deletingId === item.id"
                     :aria-label="`${item.measured_at} 기록 삭제`" @click="remove(item)"
@@ -169,6 +167,7 @@ onMounted(load)
 </template>
 
 <style scoped src="@/styles/fitloop.css"></style>
+<style scoped src="@/styles/table.css"></style>
 <style scoped>
 .actions { margin-bottom: 16px; }
 .hint { margin: 4px 0 12px; font-size: 0.9rem; }
@@ -182,9 +181,7 @@ onMounted(load)
 .change.good { color: #067647; }
 .change.bad { color: #b42318; }
 .chart-head { margin: 20px 0 4px; }
-.table { overflow-x: auto; margin-top: 8px; }
-table { width: 100%; border-collapse: collapse; }
-th, td { padding: 8px; border-bottom: 1px solid #eee; text-align: center; white-space: nowrap; }
+.table-wrap { margin-top: 12px; } /* 표 모양은 styles/table.css */
 .delete { padding: 4px 10px; font-size: 0.85rem; color: #b42318; border-color: #fda29b; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

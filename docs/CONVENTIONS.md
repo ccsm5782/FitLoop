@@ -172,6 +172,7 @@ id와 숫자는 모두 예시다. 운동 id는 import한 데이터에 따라 PC�
 | `community/like.json` | `PUT`·`DELETE /api/community/posts/{id}/like/` |
 | `community/comment.request.json`, `community/comments.json` | `GET /api/community/posts/{id}/comments/` (배열, 오래된 순). `POST`와 `PATCH /api/community/comments/{id}/`는 배열의 한 항목과 같은 모양 |
 | `dashboard/summary.json` | `GET /api/dashboard/summary/?period=7d\|30d\|90d` (기본 30d, 그 외 400). `completion_rate`는 계획이 없으면 null, `streak`은 쉬는 날을 뺀 횟수, `body_composition`의 `latest`는 기록이 없으면, `change`는 기록이 두 개보다 적으면 null. 샘플은 목록을 줄여 적었다 |
+| `dashboard/calendar.json` | `GET /api/dashboard/calendar/?month=YYYY-MM` (없으면 이번 달, 형식이 틀리거나 2000~2100년 밖이면 400). `days`에는 계획한 날과 운동을 완료한 날만 날짜순으로 온다. `state`는 `done`(그날 완료한 운동이 있음), `moved`(그날 계획을 다른 날 함, 한 날은 `workout_day.done_on`), `planned`(오늘이거나 앞으로), `missed`(지난 계획을 하지 않음) 중 하나. 계획이 없던 날에 운동했으면 `workout_day`는 null. 샘플은 목록을 줄여 적었다 |
 
 ### 공통
 

@@ -1,0 +1,30 @@
+{
+  "month": "2026-12",
+  "today": "2026-12-22",
+  "days": [
+    {
+      "date": "2026-12-15",
+      "state": "done",
+      "workout_day": { "id": 113, "title": "하체 근력", "status": "COMPLETED", "done_on": "2026-12-15" },
+      "sessions": [{ "id": 52, "workout_day_id": 113, "title": "하체 근력", "volume_kg": 8030.0 }]
+    },
+    {
+      "date": "2026-12-17",
+      "state": "missed",
+      "workout_day": { "id": 114, "title": "가슴·삼두", "status": "PLANNED", "done_on": null },
+      "sessions": []
+    },
+    {
+      "date": "2026-12-22",
+      "state": "planned",
+      "workout_day": { "id": 116, "title": "하체 근력", "status": "IN_PROGRESS", "done_on": null },
+      "sessions": []
+    },
+    {
+      "date": "2026-12-24",
+      "state": "planned",
+      "workout_day": { "id": 117, "title": "가슴·삼두", "status": "PLANNED", "done_on": null },
+      "sessions": []
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 from collections import defaultdict
 from datetime import timedelta
 
-from django.db.models import Prefetch
+from django.db.models import Min, Prefetch
 from django.utils import timezone
 
 from attendance.services import best_streak, current_streak
@@ -122,6 +122,77 @@ def body_composition(user):
             for field in BODY_FIELDS
         }
     return {"history": rows, "latest": latest, "change": change}
+
+
+def _session_volume(session):
+    return sum(
+        float(item.weight_kg) * item.reps for log in session.exercise_logs.all() for item in log.sets.all() if item.completed
+    )
+
+
+def _calendar_days(user, first, last):
+    """first~last에 운동하기로 한 날. 출석(attendance.planned_dates)과 같은 규칙으로 플랜을 고른다.
+
+    플랜을 다시 만들면 이전 플랜은 보관되고 날짜가 겹친다. 보관된 플랜의 날짜는 지금 플랜이 시작되기 전까지만 쓴다.
+    """
+    active_start = (
+        WorkoutPlan.objects.filter(user=user, status=WorkoutPlan.Status.ACTIVE).aggregate(start=Min("start_date"))["start"]
+    )
+    days = WorkoutDay.objects.filter(week__plan__user=user, scheduled_date__gte=first, scheduled_date__lte=last)
+    if active_start:
+        days = days.exclude(week__plan__status=WorkoutPlan.Status.ARCHIVED, scheduled_date__gte=active_start)
+    done = WorkoutSession.objects.filter(status=WorkoutSession.Status.COMPLETED).order_by("ended_at")
+    planned = {}
+    for day in days.order_by("scheduled_date", "id").prefetch_related(Prefetch("sessions", queryset=done, to_attr="done_sessions")):
+        planned.setdefault(day.scheduled_date, day)  # 같은 날 계획이 둘이면 먼저 만든 것
+    return planned
+
+
+def calendar(user, month, today=None):
+    """한 달 달력. 운동하기로 한 날과 운동을 완료한 날만 담는다 (쉬는 날은 빠진다).
+
+    state는 하나만 고른다.
+    - done: 그날 완료한 운동이 있다 (계획이 없던 날에 한 운동도 포함)
+    - moved: 그날 계획을 다른 날에 했다 (done_on에 한 날)
+    - planned: 오늘이거나 앞으로 할 계획
+    - missed: 지난 계획인데 하지 않았다
+    """
+    today = today or timezone.localdate()
+    first = month.replace(day=1)
+    last = (first + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+    planned = _calendar_days(user, first, last)
+    sessions = defaultdict(list)
+    for session in _sessions(user, first, last).select_related("workout_day"):
+        sessions[timezone.localtime(session.ended_at).date()].append(session)
+
+    days = []
+    for date in sorted(set(planned) | set(sessions)):
+        day = planned.get(date)
+        done_on = timezone.localtime(day.done_sessions[0].ended_at).date() if day and day.done_sessions else None
+        if sessions[date]:
+            state = "done"
+        elif done_on:
+            state = "moved"
+        elif date >= today:
+            state = "planned"
+        else:
+            state = "missed"
+        days.append({
+            "date": date.isoformat(),
+            "state": state,
+            "workout_day": day and {
+                "id": day.id, "title": day.title, "status": day.status,
+                "done_on": done_on and done_on.isoformat(),
+            },
+            "sessions": [
+                {
+                    "id": item.id, "workout_day_id": item.workout_day_id, "title": item.workout_day.title,
+                    "volume_kg": _round(_session_volume(item)),
+                }
+                for item in sessions[date]
+            ],
+        })
+    return {"month": first.strftime("%Y-%m"), "today": today.isoformat(), "days": days}
 
 
 def summary(user, period="30d"):

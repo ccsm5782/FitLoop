@@ -55,10 +55,13 @@ const rows = computed(() => SEGMENTS.map(({ key, label }) => {
   const old = props.previous?.segmental_muscle?.[key] ?? null
   const diff = item.kg != null && old?.kg != null ? item.kg - old.kg : null
   const levelChanged = old?.level && item.level && old.level !== item.level
+  // 근육량은 늘면 초록(▲), 줄면 빨강(▼)으로 구분한다
+  const rounded = diff === null ? 0 : Number(diff.toFixed(1))
   return {
     key, label, item,
     level: LEVEL_BY_VALUE[item.level] ?? null,
     change: formatChange(diff, 'kg', 1),
+    direction: rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'same',
     levelChange: levelChanged ? `${LEVEL_BY_VALUE[old.level].label} → ${LEVEL_BY_VALUE[item.level].label}` : '',
     title: `${label}: ${describe(item)}${old ? ` (이전 ${describe(old)})` : ''}`,
   }
@@ -105,27 +108,30 @@ const summary = computed(() => `부위별 근육 등급. ${rows.value.map((row) 
       </svg>
       <p v-if="missing.length" class="muted small">등급이 없는 부위({{ missing.join(', ') }})는 그래프에서 뺐어요.</p>
     </div>
-    <table>
+    <div class="table-wrap">
+    <table class="grid-table">
       <caption class="sr-only">부위별 근육량과 등급</caption>
       <thead>
-        <tr><th scope="col">부위</th><th scope="col">등급</th><th scope="col">근육량</th><th scope="col">이전 대비</th></tr>
+        <tr><th scope="col">부위</th><th scope="col">등급</th><th scope="col" class="num">근육량</th><th scope="col" class="num">이전 대비</th></tr>
       </thead>
       <tbody>
         <tr v-for="row in rows" :key="row.key">
           <th scope="row">{{ row.label }}</th>
           <td><span class="badge" :class="row.level?.value.toLowerCase()">{{ row.level?.label ?? '-' }}</span></td>
-          <td>{{ formatValue(row.item.kg, 'kg') }}</td>
-          <td>
-            {{ row.change || '-' }}
+          <td class="num">{{ formatValue(row.item.kg, 'kg') }}</td>
+          <td class="num">
+            <span class="change" :class="row.direction">{{ row.change || '-' }}</span>
             <span v-if="row.levelChange" class="muted small level-change">{{ row.levelChange }}</span>
           </td>
         </tr>
       </tbody>
     </table>
+    </div>
   </div>
 </template>
 
 <style scoped src="@/styles/fitloop.css"></style>
+<style scoped src="@/styles/table.css"></style>
 <style scoped>
 .segment-radar { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 16px; align-items: center; }
 @media (max-width: 640px) { .segment-radar { grid-template-columns: 1fr; } }
@@ -146,9 +152,11 @@ svg { display: block; width: 100%; height: auto; }
 .now polygon { fill: v-bind(CURRENT); fill-opacity: 0.16; stroke: v-bind(CURRENT); stroke-width: 2px; stroke-linejoin: round; }
 .now circle { fill: v-bind(CURRENT); stroke: #fff; stroke-width: 2px; }
 .now circle.hit { fill: transparent; stroke: none; cursor: help; }
-table { width: 100%; border-collapse: collapse; }
-th, td { padding: 8px 6px; border-bottom: 1px solid #eee; text-align: left; white-space: nowrap; }
-thead th { color: #667085; font-weight: 500; font-size: 0.9rem; }
+/* 표 모양은 styles/table.css */
+.change { font-weight: 700; }
+.change.up { color: #067647; }
+.change.down { color: #b42318; }
+.change.same { color: #667085; }
 .badge.under { background: #fef0c7; color: #93370d; }
 .badge.over { background: #d1e9ff; color: #175cd3; }
 .small { font-size: 0.85rem; }
