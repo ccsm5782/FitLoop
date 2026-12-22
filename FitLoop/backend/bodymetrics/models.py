@@ -12,6 +12,8 @@ class BodyComposition(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="body_compositions")
     measured_at = models.DateField()
     weight_kg = models.DecimalField(max_digits=5, decimal_places=1)
+    # 결과지 머리글의 신장. 저장하면 프로필 키도 바뀐다 (profiles/services.py)
+    height_cm = models.DecimalField(max_digits=4, decimal_places=1, null=True, blank=True)
     skeletal_muscle_mass_kg = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
     body_fat_mass_kg = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
     body_fat_percentage = models.DecimalField(max_digits=4, decimal_places=1, null=True, blank=True)

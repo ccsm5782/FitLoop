@@ -17,6 +17,12 @@
         "null"
       ]
     },
+    "height_cm": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
     "weight_kg": {
       "type": [
         "number",

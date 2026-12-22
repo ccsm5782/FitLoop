@@ -1,7 +1,7 @@
 """4주 루틴 생성, 현재 플랜, 오늘의 운동 테스트. GMS는 호출하지 않는다."""
 
 import copy
-from datetime import timedelta
+from datetime import date, timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -14,6 +14,7 @@ from profiles.models import UserProfile
 
 from .models import WorkoutDay, WorkoutPlan
 from .selectors import normalize_pain_areas, select_candidates
+from .services import day_offsets_by_week
 
 GENERATE_URL = "/api/plans/generate/"
 CURRENT_URL = "/api/plans/current/"
@@ -97,6 +98,25 @@ class PlanGenerateTests(RoutineTestCase):
         self.assertEqual([e["order"] for e in first_day["exercises"]], [1, 2, 3, 4])
         self.assertEqual([e["is_required"] for e in first_day["exercises"]], [True, True, True, False])
         self.assertEqual(res.data["weeks"][3]["days"][2]["scheduled_date"], (today + timedelta(days=25)).isoformat())
+
+    def test_plan_days_follow_preferred_weekdays(self):
+        create_profile(self.user, preferred_weekdays=[0, 2, 4])  # 월, 수, 금
+        today = timezone.localdate()
+        week_one = day_offsets_by_week(3, [0, 2, 4], today)[1]
+        self.generate_json.return_value = make_routine([e.id for e in self.exercises], week_one)
+        res = self.client.post(GENERATE_URL)
+        self.assertEqual(res.status_code, 201, res.data)
+        dates = list(WorkoutDay.objects.values_list("scheduled_date", flat=True))
+        self.assertEqual(len(dates), 12)
+        self.assertEqual({day.weekday() for day in dates}, {0, 2, 4})
+        self.assertIn(str(week_one), str(self.generate_json.call_args.kwargs["messages"]))
+
+    def test_day_offsets_by_week(self):
+        thursday = date(2026, 12, 24)
+        self.assertEqual(day_offsets_by_week(3)[1], [0, 2, 4])
+        mon_wed_fri = day_offsets_by_week(3, [0, 2, 4], thursday)
+        self.assertEqual((mon_wed_fri[1], mon_wed_fri[2]), ([1, 4, 6], [8, 11, 13]))
+        self.assertEqual(day_offsets_by_week(3, [0, 2], thursday)[1], [0, 2, 4])  # 수가 안 맞으면 고르게 나눈다
 
     def test_profile_and_exercises_are_required(self):
         res = self.client.post(GENERATE_URL)

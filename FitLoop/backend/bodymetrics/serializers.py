@@ -16,6 +16,7 @@ def value_field(name, digits, **options):
 
 
 class BodyCompositionSerializer(serializers.ModelSerializer):
+    height_cm = value_field("height_cm", 4, allow_null=True, default=None)
     weight_kg = value_field("weight_kg", 5)
     skeletal_muscle_mass_kg = value_field("skeletal_muscle_mass_kg", 5, allow_null=True, default=None)
     body_fat_mass_kg = value_field("body_fat_mass_kg", 5, allow_null=True, default=None)
@@ -32,7 +33,7 @@ class BodyCompositionSerializer(serializers.ModelSerializer):
     class Meta:
         model = BodyComposition
         fields = (
-            "id", "measured_at", "weight_kg", "skeletal_muscle_mass_kg",
+            "id", "measured_at", "height_cm", "weight_kg", "skeletal_muscle_mass_kg",
             "body_fat_mass_kg", "body_fat_percentage", "bmi", "inbody_score", "segmental_muscle", "source",
             "created_at", "extraction_confidence",
         )

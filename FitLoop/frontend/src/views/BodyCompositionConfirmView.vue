@@ -22,6 +22,7 @@ const saving = ref(false)
 const error = ref('')
 const form = reactive({
   measured_at: draft ? draft.measured_at ?? '' : today,
+  height_cm: draft?.height_cm ?? '', // 결과지 머리글의 신장
   ...Object.fromEntries(FIELDS.map(({ key }) => [key, draft?.[key] ?? ''])),
 })
 // 부위별 근육 분석. 결과지에 없으면 비워 두고 저장해도 된다
@@ -38,6 +39,7 @@ async function save() {
   try {
     await saveBodyComposition({
       measured_at: form.measured_at,
+      height_cm: blank(form.height_cm),
       // 비운 칸은 0이 아니라 null로 보낸다
       ...Object.fromEntries(FIELDS.map(({ key }) => [key, blank(form[key])])),
       segmental_muscle: Object.fromEntries(
@@ -56,7 +58,7 @@ onBeforeUnmount(() => store.clearDraft())
 <template>
   <main>
     <h1>{{ draft ? '분석 결과 확인' : '체성분 직접 입력' }}</h1>
-    <p class="lead">{{ draft ? '결과지와 비교해 보고 틀린 숫자만 고쳐 주세요.' : '인바디 결과지의 숫자를 옮겨 적어 주세요. 체중만 적어도 저장할 수 있어요.' }}</p>
+    <p class="lead">{{ draft ? '결과지와 비교해 보고 틀린 숫자만 고쳐 주세요. 키와 체중은 프로필에도 반영돼요.' : '인바디 결과지의 숫자를 옮겨 적어 주세요. 체중만 적어도 저장할 수 있어요. 키와 체중은 프로필에도 반영돼요.' }}</p>
 
     <section v-if="draft" class="ai-note">
       <div class="ai-head">
@@ -70,10 +72,20 @@ onBeforeUnmount(() => store.clearDraft())
       <section class="panel">
         <div class="panel-head">
           <h2>주요 수치</h2>
-          <label class="date">
-            <span>측정 날짜</span>
-            <input v-model="form.measured_at" type="date" :max="today" required />
-          </label>
+          <!-- 결과지 머리글(측정일, 신장)과 같은 자리 -->
+          <div class="head-fields">
+            <label class="date">
+              <span>측정 날짜</span>
+              <input v-model="form.measured_at" type="date" :max="today" required />
+            </label>
+            <label class="date">
+              <span>키</span>
+              <span class="input-unit height">
+                <input v-model.number="form.height_cm" type="number" inputmode="decimal" step="0.1" min="50" max="250" placeholder="-" />
+                <span class="unit">cm</span>
+              </span>
+            </label>
+          </div>
         </div>
         <div class="fields">
           <label v-for="field in FIELDS" :key="field.key" class="field">
@@ -144,7 +156,10 @@ h1 { margin-bottom: 6px; }
 .hint { margin: -6px 0 0; color: #667085; font-size: 0.88rem; }
 
 .date { display: flex; align-items: center; gap: 10px; color: #475467; font-size: 0.9rem; font-weight: 600; }
-.date input { padding: 8px 12px; border: 1px solid #d0d5dd; border-radius: 10px; color: #101828; font: inherit; }
+.head-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.date > input { padding: 8px 12px; border: 1px solid #d0d5dd; border-radius: 10px; color: #101828; font: inherit; }
+.height { width: 112px; }
+.input-unit.height input { padding: 8px 10px; font-size: 1rem; }
 
 /* 6칸을 3 × 2로 */
 .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 16px; }
@@ -154,7 +169,7 @@ h1 { margin-bottom: 6px; }
 
 /* 숫자 칸 오른쪽에 단위를 붙인다 */
 .input-unit { display: flex; align-items: center; background: #fff; border: 1px solid #d0d5dd; border-radius: 10px; }
-.input-unit:focus-within, .date input:focus { border-color: #175cd3; box-shadow: 0 0 0 3px #d1e9ff; outline: none; }
+.input-unit:focus-within, .date > input:focus { border-color: #175cd3; box-shadow: 0 0 0 3px #d1e9ff; outline: none; }
 .input-unit input {
   flex: 1; width: 0; min-width: 0; padding: 10px 12px; background: none; border: 0; border-radius: 10px;
   color: #101828; font: inherit; font-size: 1.05rem; font-weight: 600; outline: none; -moz-appearance: textfield;
