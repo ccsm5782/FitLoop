@@ -1,9 +1,12 @@
 """조회 전용 함수. DB를 바꾸는 코드는 services.py에 둔다."""
 
+from decimal import ROUND_HALF_UP, Decimal
+
 from django.apps import apps
 from django.db.models import Prefetch
 from django.utils import timezone
 
+from bodymetrics.models import BodyComposition
 from exercises.models import Exercise
 
 from .models import ExerciseLog, PainArea, PlannedExercise, WorkoutDay, WorkoutPlan, WorkoutSession
@@ -111,6 +114,44 @@ def is_risky(exercise, pain_areas):
         if exercise.primary_muscles[0] in muscles and exercise.level != "beginner":
             return True
     return False
+
+
+# 중량이 의미 없는 기구. 이 기구와 버티는 운동은 목표 중량을 비워 둔다
+NO_WEIGHT_EQUIPMENT = {"body only", "bands", "exercise ball", "foam roll"}
+WEIGHT_STEP = Decimal("0.5")
+
+
+def clean_weight(exercise, value):
+    """AI가 준 중량을 저장할 값으로 바꾼다. 맨몸·밴드·버티는 운동이거나 0 이하면 None, 나머지는 0.5kg 단위."""
+    if value is None or exercise.equipment in NO_WEIGHT_EQUIPMENT or is_hold(exercise):
+        return None
+    weight = (Decimal(str(value)) / WEIGHT_STEP).quantize(Decimal(1), ROUND_HALF_UP) * WEIGHT_STEP
+    return weight if weight > 0 else None
+
+
+SEGMENT_NAMES = (("trunk", "몸통"), ("left_arm", "왼팔"), ("right_arm", "오른팔"), ("left_leg", "왼다리"), ("right_leg", "오른다리"))
+SEGMENT_LEVELS = {"UNDER": "표준이하", "NORMAL": "표준", "OVER": "표준이상"}
+
+
+def body_summary(user):
+    """AI에 보낼 가장 최근 체성분 한 줄. 기록이 없으면 빈 문자열."""
+    record = BodyComposition.objects.filter(user=user).order_by("-measured_at", "-id").first()
+    if record is None:
+        return ""
+    parts = [f"{record.measured_at} 측정", f"체중 {record.weight_kg}kg"]
+    if record.skeletal_muscle_mass_kg is not None:
+        parts.append(f"골격근량 {record.skeletal_muscle_mass_kg}kg")
+    if record.body_fat_percentage is not None:
+        parts.append(f"체지방률 {record.body_fat_percentage}%")
+    segments = record.segmental_muscle or {}
+    levels = [
+        f"{name} {SEGMENT_LEVELS[segments[key]['level']]}"
+        for key, name in SEGMENT_NAMES
+        if isinstance(segments.get(key), dict) and segments[key].get("level") in SEGMENT_LEVELS
+    ]
+    if levels:
+        parts.append("부위별 근육 " + ", ".join(levels))
+    return ", ".join(parts)
 
 
 def select_candidates(profile, extra_pain_areas=(), exclude_ids=()):

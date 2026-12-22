@@ -9,6 +9,7 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from ai.exceptions import GMSTimeoutError
+from bodymetrics.models import BodyComposition
 from exercises.models import Exercise
 from profiles.models import UserProfile
 
@@ -117,6 +118,41 @@ class PlanGenerateTests(RoutineTestCase):
         mon_wed_fri = day_offsets_by_week(3, [0, 2, 4], thursday)
         self.assertEqual((mon_wed_fri[1], mon_wed_fri[2]), ([1, 4, 6], [8, 11, 13]))
         self.assertEqual(day_offsets_by_week(3, [0, 2], thursday)[1], [0, 2, 4])  # 수가 안 맞으면 고르게 나눈다
+
+    def test_ai_weight_is_saved_in_half_kg_steps(self):
+        create_profile(self.user)
+        Exercise.objects.filter(pk=self.exercises[1].pk).update(equipment="body only")
+        Exercise.objects.filter(pk=self.exercises[2].pk).update(force="static")  # 버티는 운동
+        for week in self.routine["weeks"]:
+            for day in week["days"]:
+                for item, weight in zip(day["exercises"], (52.3, 10, 15)):
+                    item["weight_kg"] = weight
+        res = self.client.post(GENERATE_URL)
+        self.assertEqual(res.status_code, 201, res.data)
+        first = res.data["weeks"][0]["days"][0]["exercises"]
+        # 맨몸·버티는 운동과 중량을 주지 않은 운동은 비워 둔다
+        self.assertEqual([item["target_weight"] for item in first], [52.5, None, None, None])
+
+    def test_prompt_has_the_latest_body_composition(self):
+        create_profile(self.user)
+        BodyComposition.objects.create(user=self.user, measured_at=date(2026, 12, 1), weight_kg=75)
+        BodyComposition.objects.create(
+            user=self.user, measured_at=date(2026, 12, 20), weight_kg="72.1", skeletal_muscle_mass_kg="33.6",
+            body_fat_percentage="18.0",
+            segmental_muscle={"trunk": {"kg": 25.3, "level": "OVER"}, "left_leg": {"kg": None, "level": "UNDER"}},
+        )
+        self.client.post(GENERATE_URL)
+        prompt = str(self.generate_json.call_args.kwargs["messages"])
+        self.assertIn(
+            "체성분: 2026-12-20 측정, 체중 72.1kg, 골격근량 33.6kg, 체지방률 18.0%, 부위별 근육 몸통 표준이상, 왼다리 표준이하",
+            prompt,
+        )
+        self.assertIn("weight_kg", prompt)
+
+    def test_prompt_without_body_composition(self):
+        create_profile(self.user)
+        self.client.post(GENERATE_URL)
+        self.assertIn("체성분: 기록 없음 (키와 체중으로 판단)", str(self.generate_json.call_args.kwargs["messages"]))
 
     def test_profile_and_exercises_are_required(self):
         res = self.client.post(GENERATE_URL)

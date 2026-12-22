@@ -140,7 +140,8 @@ class Command(BaseCommand):
         """플랜을 만들고 어제까지의 운동일을 완료 처리한다. 완료한 횟수를 돌려준다."""
         today = timezone.localdate()
         plan = save_routine(
-            user, user.profile, build_routine(exercises), start_date=today - timedelta(days=STARTED_DAYS_AGO)
+            user, user.profile, build_routine(exercises, data["scale"]),
+            start_date=today - timedelta(days=STARTED_DAYS_AGO),
         )
         base_weights = {exercises[row[0]].id: row[4] * data["scale"] for _, rows in DAYS for row in rows}
         past_days = WorkoutDay.objects.filter(week__plan=plan, scheduled_date__lt=today).select_related("week")
@@ -179,8 +180,8 @@ class Command(BaseCommand):
         Attendance.objects.filter(pk=attendance.pk).update(achieved_at=ended_at)
 
 
-def build_routine(exercises):
-    """AI 응답(ai/routine_response.schema.json)과 같은 구조의 4주 루틴."""
+def build_routine(exercises, scale=1):
+    """AI 응답(ai/routine_response.schema.json)과 같은 구조의 4주 루틴. 중량은 주마다 2.5kg씩 올린다."""
     return {
         "title": "초급 근력 4주 루틴",
         "weeks": [
@@ -198,9 +199,10 @@ def build_routine(exercises):
                                 "sets": sets - (week == 4),
                                 "reps_min": reps_min,
                                 "reps_max": reps_max,
+                                "weight_kg": weight * scale + WEEKLY_INCREASE_KG * (week - 1) if weight else None,
                                 "rest_seconds": 120 if order == 0 else 60,
                             }
-                            for order, (external_id, sets, reps_min, reps_max, _) in enumerate(rows)
+                            for order, (external_id, sets, reps_min, reps_max, weight) in enumerate(rows)
                         ],
                     }
                     for offset, (title, rows) in zip(DAY_OFFSETS, DAYS)

@@ -14,6 +14,7 @@ from ai.client import GMSClient
 from ai.exceptions import GMSValidationError
 from ai.prompts import ROUTINE_RETRY_PROMPT, build_routine_messages
 from ai.schemas import ROUTINE_RESPONSE_SCHEMA
+from exercises.models import Exercise
 from profiles.models import UserProfile
 
 from .models import (
@@ -26,7 +27,15 @@ from .models import (
     WorkoutPlan,
     WorkoutSession,
 )
-from .selectors import get_current_plan, is_hold, normalize_muscles, normalize_pain_areas, select_candidates
+from .selectors import (
+    body_summary,
+    clean_weight,
+    get_current_plan,
+    is_hold,
+    normalize_muscles,
+    normalize_pain_areas,
+    select_candidates,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -92,16 +101,24 @@ def day_offsets_by_week(days_per_week, weekdays=(), start_date=None):
     }
 
 
-def build_routine_context(profile, candidates, offsets):
-    # 운동 하나에 세트와 휴식을 합쳐 12분 정도로 본다
-    exercise_max = min(max(round(profile.minutes_per_session / 12), 3), 8)
+def profile_context(profile):
+    """루틴 생성과 추가한 운동의 중량 추천이 함께 쓰는 프로필 값. 중량은 가장 최근 체성분을 보고 정한다."""
     return {
         "age": timezone.localdate().year - profile.birth_year,
         "gender": profile.get_gender_display(),
         "height_cm": profile.height_cm,
         "weight_kg": profile.weight_kg,
+        "body": body_summary(profile.user) or "기록 없음 (키와 체중으로 판단)",
         "goal": profile.get_goal_display(),
         "level": profile.get_level_display(),
+    }
+
+
+def build_routine_context(profile, candidates, offsets):
+    # 운동 하나에 세트와 휴식을 합쳐 12분 정도로 본다
+    exercise_max = min(max(round(profile.minutes_per_session / 12), 3), 8)
+    return {
+        **profile_context(profile),
         "days_per_week": profile.days_per_week,
         "minutes_per_session": profile.minutes_per_session,
         "location": profile.get_location_display(),
@@ -222,7 +239,11 @@ def save_routine(user, profile, routine, start_date=None):
 
 
 def build_planned_exercises(day, items, weights=None):
-    """검증을 마친 AI 운동 목록을 PlannedExercise로 바꾼다. weights는 {exercise_id: 목표 중량}."""
+    """검증을 마친 AI 운동 목록을 PlannedExercise로 바꾼다.
+
+    weights는 {exercise_id: 목표 중량}이고 실제 기록에서 정한 값이라 AI가 준 weight_kg보다 먼저 쓴다.
+    """
+    exercises = Exercise.objects.in_bulk({item["exercise_id"] for item in items})
     return [
         PlannedExercise(
             workout_day=day,
@@ -231,7 +252,8 @@ def build_planned_exercises(day, items, weights=None):
             target_sets=item["sets"],
             target_reps_min=item["reps_min"],
             target_reps_max=item["reps_max"],
-            target_weight=(weights or {}).get(item["exercise_id"]),
+            target_weight=(weights or {}).get(item["exercise_id"])
+            or clean_weight(exercises[item["exercise_id"]], item.get("weight_kg")),
             rest_seconds=item["rest_seconds"],
             notes=item.get("note", "").strip(),
             is_required=order <= REQUIRED_EXERCISES_PER_DAY,

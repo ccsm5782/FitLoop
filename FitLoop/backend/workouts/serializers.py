@@ -30,7 +30,7 @@ class PlannedExerciseSerializer(serializers.ModelSerializer):
         fields = (
             "id", "order", "exercise", "target_sets", "target_reps_min",
             "target_reps_max", "target_weight", "rest_seconds", "notes",
-            "is_required", "is_hold", "replaced_from",
+            "is_required", "is_hold", "replaced_from", "is_added",
         )
 
     def get_is_hold(self, obj):
