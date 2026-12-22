@@ -1,8 +1,10 @@
 from rest_framework import serializers
 
+from exercises.serializers import ExerciseSummarySerializer
 from workouts.models import PainArea
 
 from .models import ReplaceReason
+from .services import pain_warnings
 
 
 class AlternativeQuerySerializer(serializers.Serializer):
@@ -26,3 +28,26 @@ class ReplaceRequestSerializer(serializers.Serializer):
         if attrs["reason"] == ReplaceReason.PAIN and not attrs.get("pain_area"):
             raise serializers.ValidationError({"pain_area": ["통증 때문에 바꿀 때는 통증 부위를 골라 주세요."]})
         return attrs
+
+
+class AddExerciseRequestSerializer(serializers.Serializer):
+    """POST /api/workout-days/{id}/exercises/"""
+
+    exercise_id = serializers.IntegerField()
+
+
+class AddableExerciseSerializer(ExerciseSummarySerializer):
+    """운동 추가 창의 한 줄. pain_areas는 프로필 통증 부위 중 부담을 줄 수 있는 곳, in_day는 오늘 이미 있는지."""
+
+    pain_areas = serializers.SerializerMethodField()
+    in_day = serializers.SerializerMethodField()
+
+    class Meta(ExerciseSummarySerializer.Meta):
+        fields = (*ExerciseSummarySerializer.Meta.fields, "pain_areas", "in_day")
+
+    def get_pain_areas(self, obj):
+        return pain_warnings(obj, self.context["pain_areas"])
+
+    def get_in_day(self, obj):
+        return obj.id in self.context["in_day"]
+

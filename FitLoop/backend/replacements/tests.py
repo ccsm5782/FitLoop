@@ -1,11 +1,14 @@
-"""대체 후보 규칙(명세서 12절)과 운동 교체 API 테스트."""
+"""대체 후보 규칙(명세서 12절), 운동 교체, 운동 화면에서 운동 추가 API 테스트."""
 
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
-from workouts.models import ExercisePreference, PlannedExercise, PlanWeek, WorkoutDay, WorkoutPlan
+from ai.exceptions import GMSTimeoutError
+from bodymetrics.models import BodyComposition
+from workouts.models import ExercisePreference, PlannedExercise, PlanWeek, WorkoutDay, WorkoutPlan, WorkoutSession
 from workouts.test_routine import create_exercise, create_profile, create_user
 
 from .models import ReplacementHistory
@@ -168,3 +171,122 @@ class ReplaceTests(ReplacementTestCase):
         data = {"planned_exercise_id": 999999, "to_exercise_id": self.leg_press.id, "reason": "PREFERENCE"}
         res = self.client.post(f"/api/workout-days/{self.day.id}/replace/", data, format="json")
         self.assertEqual(res.status_code, 404)
+
+
+class AddExerciseTests(ReplacementTestCase):
+    def setUp(self):
+        super().setUp()
+        self.url = f"/api/workout-days/{self.day.id}/exercises/"
+        patcher = patch("replacements.services.GMSClient")
+        self.generate_json = patcher.start().return_value.generate_json
+        self.generate_json.return_value = {"sets": 3, "reps_min": 8, "reps_max": 12, "weight_kg": 21.3}
+        self.addCleanup(patcher.stop)
+
+    def add(self, exercise, status=201):
+        res = self.client.post(self.url, {"exercise_id": exercise.id}, format="json")
+        self.assertEqual(res.status_code, status, res.data)
+        return res.data
+
+    def log(self, exercise, sets, day_offset=-3):
+        """지난 운동 기록 하나를 만든다. sets는 (중량, 횟수, 완료) 목록."""
+        today = timezone.localdate()
+        week = PlanWeek.objects.create(plan=self.day.week.plan, week_number=9)
+        day = WorkoutDay.objects.create(
+            week=week, scheduled_date=today + timedelta(days=day_offset), title="지난 운동", estimated_minutes=60
+        )
+        session = WorkoutSession.objects.create(
+            user=self.user, workout_day=day, started_at=timezone.now() + timedelta(days=day_offset)
+        )
+        log = session.exercise_logs.create(exercise=exercise, satisfaction=4)
+        for number, (weight, reps, completed) in enumerate(sets, start=1):
+            log.sets.create(set_number=number, weight_kg=weight, reps=reps, completed=completed)
+        return session
+
+    def test_ai_recommends_from_body_composition_when_no_record(self):
+        BodyComposition.objects.create(
+            user=self.user, measured_at=timezone.localdate(), weight_kg="72.1", skeletal_muscle_mass_kg="33.6"
+        )
+        data = self.add(self.bench)
+        self.assertEqual((data["order"], data["is_required"], data["is_added"]), (2, False, True))
+        # 0.5kg 단위로 맞춘다
+        self.assertEqual((data["target_sets"], data["target_reps_min"], data["target_reps_max"]), (3, 8, 12))
+        self.assertEqual(data["target_weight"], 21.5)
+        self.assertEqual(data["notes"], "체성분과 운동 수준을 보고 AI가 정한 시작 중량이에요.")
+        prompt = str(self.generate_json.call_args.kwargs["messages"])
+        self.assertIn("골격근량 33.6kg", prompt)
+        self.assertIn("Bench Press|chest|barbell", prompt)
+        self.assertNotIn(self.user.username, prompt)
+
+    def test_last_record_comes_first(self):
+        self.log(self.bench, [(40, 10, True), (42.5, 8, True), (45, 3, False)])
+        data = self.add(self.bench)
+        self.generate_json.assert_not_called()
+        # 완료한 세트만 본다
+        self.assertEqual(
+            (data["target_sets"], data["target_reps_min"], data["target_reps_max"], data["target_weight"]),
+            (2, 8, 10, 42.5),
+        )
+        self.assertTrue(data["notes"].startswith("지난 기록("))
+
+    def test_ai_failure_uses_defaults(self):
+        self.generate_json.side_effect = GMSTimeoutError("timeout")
+        data = self.add(self.bench)
+        self.assertEqual(
+            (data["target_sets"], data["target_reps_min"], data["target_reps_max"], data["target_weight"], data["notes"]),
+            (3, 10, 12, None, ""),
+        )
+
+    def test_bodyweight_exercise_has_no_weight(self):
+        pushup = create_exercise("Pushups", equipment="body only")
+        self.assertIsNone(self.add(pushup)["target_weight"])
+
+    def test_rejects_duplicates_full_days_and_finished_days(self):
+        self.assertEqual(self.add(self.squat, 400)["exercise_id"], ["이미 오늘 계획에 있는 운동이에요."])
+        for order in range(2, 11):
+            PlannedExercise.objects.create(
+                workout_day=self.day, exercise=create_exercise(f"Extra_{order}"), order=order, target_sets=3,
+                target_reps_min=8, target_reps_max=12, rest_seconds=60,
+            )
+        self.assertIn("10개까지", str(self.add(self.bench, 400)))
+        self.day.planned_exercises.filter(order__gt=1).delete()
+        WorkoutDay.objects.filter(pk=self.day.pk).update(status=WorkoutDay.Status.COMPLETED)
+        self.assertIn("이미 완료한 운동", str(self.add(self.bench, 400)))
+
+    def test_other_users_day_is_404(self):
+        other = create_user("jisu", "지수")
+        self.client.force_authenticate(other)
+        self.add(self.bench, 404)
+
+    def test_remove_only_added_and_unrecorded(self):
+        added = self.add(self.bench)
+        detail = f"{self.url}{added['id']}/"
+        self.assertEqual(self.client.delete(f"{self.url}{self.planned.id}/").status_code, 400)
+        session = WorkoutSession.objects.create(user=self.user, workout_day=self.day)
+        log = session.exercise_logs.create(exercise=self.bench, planned_exercise_id=added["id"], satisfaction=3)
+        res = self.client.delete(detail)
+        self.assertEqual((res.status_code, res.data["detail"]), (400, "기록을 저장한 운동은 뺄 수 없어요."))
+        log.delete()
+        self.assertEqual(self.client.delete(detail).status_code, 204)
+        self.assertFalse(PlannedExercise.objects.filter(pk=added["id"]).exists())
+
+    def test_options_warn_about_pain_and_mark_todays_exercises(self):
+        self.profile.pain_areas = ["KNEE"]
+        self.profile.save()
+        res = self.client.get(f"/api/workout-days/{self.day.id}/exercise-options/?search=squat")
+        self.assertEqual(res.status_code, 200, res.data)
+        rows = {row["id"]: row for row in res.data["results"]}
+        self.assertTrue(rows[self.squat.id]["in_day"])
+        self.assertEqual(rows[self.squat.id]["pain_areas"], [])  # 초급 대퇴사두 운동은 무릎 규칙에 걸리지 않는다
+        self.assertFalse(rows[self.front_squat.id]["in_day"])
+        lunge = self.client.get(f"/api/workout-days/{self.day.id}/exercise-options/?search=lunge").data["results"]
+        self.assertEqual(lunge[0]["pain_areas"], ["KNEE"])
+
+    def test_options_list_common_then_korean_names_first(self):
+        self.bench.name_ko = "벤치 프레스"
+        self.bench.save()
+        res = self.client.get(f"/api/workout-days/{self.day.id}/exercise-options/")
+        ids = [row["id"] for row in res.data["results"]]
+        # 기본 운동(이름순) → 한글 이름이 있는 운동 → 나머지
+        common = [self.squat.id, self.lunge.id, self.goblet.id, self.leg_press.id]
+        self.assertEqual(ids, [*common, self.bench.id, self.front_squat.id])
+
