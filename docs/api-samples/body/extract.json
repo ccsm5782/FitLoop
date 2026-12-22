@@ -5,6 +5,32 @@
   "body_fat_mass_kg": 12.9,
   "body_fat_percentage": 18.0,
   "bmi": null,
+  "inbody_score": 78,
+  "segmental_muscle": {
+    "trunk": {
+      "kg": 25.1,
+      "level": "OVER"
+    },
+    "left_arm": {
+      "kg": 3.4,
+      "level": "NORMAL"
+    },
+    "right_arm": {
+      "kg": 3.5,
+      "level": "NORMAL"
+    },
+    "left_leg": {
+      "kg": 9.3,
+      "level": "NORMAL"
+    },
+    "right_leg": {
+      "kg": 9.4,
+      "level": null
+    }
+  },
   "confidence": 0.93,
-  "warnings": ["BMI가 보이지 않습니다. 결과지를 확인해 주세요."]
+  "warnings": [
+    "BMI가 보이지 않습니다. 결과지를 확인해 주세요.",
+    "부위별 등급 일부를 확인하지 못했습니다. 결과지를 보고 골라 주세요."
+  ]
 }

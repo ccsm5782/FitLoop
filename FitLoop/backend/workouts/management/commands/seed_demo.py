@@ -42,6 +42,14 @@ DAYS = (
 )
 WEEK_FOCUS = ("기본 동작 적응", "볼륨 조금 늘리기", "중량 올리기", "세트를 줄이고 회복")
 WEEKLY_INCREASE_KG = 2.5
+U, N, O = "UNDER", "NORMAL", "OVER"  # 부위별 근육 등급: 표준이하, 표준, 표준이상
+
+
+def segments(*items):
+    """(kg, 등급) 다섯 개를 몸통, 왼팔, 오른팔, 왼다리, 오른다리 순서로 받는다."""
+    keys = ("trunk", "left_arm", "right_arm", "left_leg", "right_leg")
+    return {key: {"kg": kg, "level": level} for key, (kg, level) in zip(keys, items)}
+
 
 USERS = (
     {
@@ -52,10 +60,12 @@ USERS = (
             "pain_note": "계단을 내려갈 때 무릎이 가끔 시큰함",
         },
         "scale": 1, "missed": {4},  # 2주차 둘째 날은 쉬어서 완료율이 100%가 되지 않게 한다
-        # (며칠 전, 체중, 골격근량, 체지방량, 체지방률, BMI)
+        # (며칠 전, 체중, 골격근량, 체지방량, 체지방률, BMI, 인바디 점수, 부위별 근육)
         "body": [
-            (56, 74.8, 31.9, 16.8, 22.5, 24.4), (42, 74.1, 32.3, 15.7, 21.2, 24.2),
-            (28, 73.4, 32.8, 14.6, 19.9, 24.0), (14, 72.6, 33.2, 13.7, 18.9, 23.7),
+            (56, 74.8, 31.9, 16.8, 22.5, 24.4, 71, segments((23.9, N), (3.0, U), (3.1, U), (8.8, N), (8.9, N))),
+            (42, 74.1, 32.3, 15.7, 21.2, 24.2, 73, segments((24.2, N), (3.1, U), (3.2, N), (8.9, N), (9.0, N))),
+            (28, 73.4, 32.8, 14.6, 19.9, 24.0, 75, segments((24.6, N), (3.3, N), (3.4, N), (9.1, N), (9.2, N))),
+            (14, 72.6, 33.2, 13.7, 18.9, 23.7, 77, segments((25.0, O), (3.4, N), (3.5, N), (9.2, N), (9.3, N))),
         ],
     },
     {
@@ -65,7 +75,10 @@ USERS = (
             "level": "BEGINNER", "focus_muscles": ["glutes"], "pain_areas": [], "pain_note": "",
         },
         "scale": 0.5, "missed": set(),
-        "body": [(30, 58.3, 21.0, 16.9, 29.0, 21.9), (9, 57.4, 21.4, 15.8, 27.5, 21.6)],
+        "body": [
+            (30, 58.3, 21.0, 16.9, 29.0, 21.9, 68, segments((18.6, N), (1.9, U), (2.0, U), (6.8, N), (6.9, N))),
+            (9, 57.4, 21.4, 15.8, 27.5, 21.6, 70, segments((18.9, N), (2.0, U), (2.1, N), (7.0, N), (7.1, N))),
+        ],
     },
 )
 
@@ -115,9 +128,10 @@ class Command(BaseCommand):
         BodyComposition.objects.bulk_create(
             BodyComposition(
                 user=user, measured_at=today - timedelta(days=ago), weight_kg=weight, skeletal_muscle_mass_kg=muscle,
-                body_fat_mass_kg=fat, body_fat_percentage=percentage, bmi=bmi,
+                body_fat_mass_kg=fat, body_fat_percentage=percentage, bmi=bmi, inbody_score=score,
+                segmental_muscle=parts,
             )
-            for ago, weight, muscle, fat, percentage, bmi in data["body"]
+            for ago, weight, muscle, fat, percentage, bmi, score, parts in data["body"]
         )
         return user
 

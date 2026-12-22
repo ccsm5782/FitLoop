@@ -80,7 +80,7 @@
 
 ### enum 값
 
-- **우리가 정한 선택값은 대문자:** `MALE` / `FEMALE` / `OTHER`(미응답), 목표 `WEIGHT_LOSS`(체중 감량) / `HYPERTROPHY`(근육 증가) / `FITNESS`(체력 향상) / `HEALTH`(건강 관리), 수준 `BEGINNER` / `INTERMEDIATE` / `ADVANCED`, 장소 `GYM` / `HOME` / `OUTDOOR`, 상태 `PLANNED` / `IN_PROGRESS` / `COMPLETED` / `SKIPPED`, 교체 사유 `NO_EQUIPMENT` / `PAIN` / `PREFERENCE`, 체성분 출처 `IMAGE` / `MANUAL`
+- **우리가 정한 선택값은 대문자:** `MALE` / `FEMALE` / `OTHER`(미응답), 목표 `WEIGHT_LOSS`(체중 감량) / `HYPERTROPHY`(근육 증가) / `FITNESS`(체력 향상) / `HEALTH`(건강 관리), 수준 `BEGINNER` / `INTERMEDIATE` / `ADVANCED`, 장소 `GYM` / `HOME` / `OUTDOOR`, 상태 `PLANNED` / `IN_PROGRESS` / `COMPLETED` / `SKIPPED`, 교체 사유 `NO_EQUIPMENT` / `PAIN` / `PREFERENCE`, 체성분 출처 `IMAGE` / `MANUAL`, 부위별 근육 등급 `UNDER`(표준이하) / `NORMAL`(표준) / `OVER`(표준이상)
 - **통증 부위 (`pain_areas`, `pain_area`):** `NECK`, `SHOULDER`, `ELBOW`, `WRIST`, `LOWER_BACK`, `HIP`, `KNEE`, `ANKLE`. 프로필의 `pain_areas`는 아무 문자열이나 저장되므로, 루틴 생성에서는 이 값과 한글 이름(`무릎` 등)만 골라 쓴다.
 - **운동 데이터셋 값은 원본 그대로(소문자, 공백 유지):** `primary_muscles`(`lower back`, `middle back`), `equipment`(`body only`, `e-z curl bar`), `category`(`olympic weightlifting`), `level`(`beginner` / `intermediate` / `expert`). `equipment`가 null이면 `body only`
 
@@ -152,7 +152,7 @@ id와 숫자는 모두 예시다. 운동 id는 import한 데이터에 따라 PC�
 | `workouts/sessions_completed.json` | `GET /api/workout-sessions/completed/?unposted=true` | 후기 작성 시 완료 운동 선택, `routine_snapshot` 만들기 | D3 |
 | `workouts/today.json`, `workouts/today_rest_day.json` | `GET /api/workouts/today/` | 대체 운동 모달을 붙일 운동(`exercises[].id`) | D4 |
 | `workouts/session_complete.request.json`, `workouts/session_complete.json` | `POST /api/sessions/{id}/complete/` | 완료 시 출석·Streak 표시 | D4 |
-| `body/body_compositions.json` | `GET /api/body-compositions/` (측정일 오름차순) | 대시보드 체성분 차트, 이전 대비 증감 | D5 |
+| `body/body_compositions.json` | `GET /api/body-compositions/` (측정일 오름차순). `inbody_score`, `segmental_muscle`은 없으면 null. 삭제는 `DELETE /api/body-compositions/{id}/` (204) | 대시보드 체성분 차트, 이전 대비 증감 | D5 |
 
 ### 최성민이 만들고 최성민 화면에서 쓰는 것 (참고용)
 
@@ -161,7 +161,7 @@ id와 숫자는 모두 예시다. 운동 id는 import한 데이터에 따라 PC�
 | `workouts/plan.json` | `POST /api/plans/generate/` (201), `GET /api/plans/current/` (없으면 404), `POST /api/plans/{id}/adjust-next-week/` (다음 주 조정). 실제 응답은 4주 전체이고 샘플은 2주만 적었다 |
 | `workouts/session_detail.json` | `POST /api/workout-days/{id}/start/` (새로 시작 201, 이어하기 200), `GET /api/sessions/{id}/` (화면 새로고침용) |
 | `workouts/session_log.request.json`, `workouts/session_log.json` | `POST /api/sessions/{id}/logs/` (같은 종목을 다시 보내면 덮어쓴다) |
-| `body/extract.json` | `POST /api/body-compositions/extract/` (multipart `image`). 저장은 하지 않고 읽은 값만 준다. 못 읽은 값은 null |
+| `body/extract.json` | `POST /api/body-compositions/extract/` (multipart `image`). 저장은 하지 않고 읽은 값만 준다. 못 읽은 값은 null. 부위별 근육은 다섯 부위가 모두 있고 부위마다 `kg`, `level` |
 
 ### 김유민이 만들고 김유민 화면에서 쓰는 것 (참고용)
 
@@ -213,7 +213,7 @@ id와 숫자는 모두 예시다. 운동 id는 import한 데이터에 따라 PC�
 | `ExerciseLog` | session, planned_exercise?, exercise, satisfaction(0~5), rpe?(1~10), pain_occurred, pain_area?, note | `session.exercise_logs` |
 | `SetLog` | exercise_log, set_number, weight_kg, reps, completed | `exercise_log.sets` |
 | `ExercisePreference` | user, exercise, rating_avg, rating_count, last_rating?, replace_out_count, replace_in_count | `user.exercise_preferences`, `exercise.preferences` |
-| `BodyComposition` (`bodymetrics`) | user, measured_at, weight_kg, skeletal_muscle_mass_kg?, body_fat_mass_kg?, body_fat_percentage?, bmi?, extraction_confidence?, source(`IMAGE`/`MANUAL`), user_confirmed, created_at | `user.body_compositions` |
+| `BodyComposition` (`bodymetrics`) | user, measured_at, weight_kg, skeletal_muscle_mass_kg?, body_fat_mass_kg?, body_fat_percentage?, bmi?, inbody_score?, segmental_muscle?(JSON), extraction_confidence?, source(`IMAGE`/`MANUAL`), user_confirmed, created_at | `user.body_compositions` |
 
 `?`는 null 가능.
 
