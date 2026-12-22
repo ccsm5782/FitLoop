@@ -33,10 +33,27 @@ VALUE_RANGES = {
     "body_fat_percentage": ("체지방률", 1, 80),
     "bmi": ("BMI", 8, 99),
 }
+SCORE_RANGE = (0, 120)  # 근육량이 많으면 100점을 넘기도 한다
+
+# 부위별 근육 분석: (이름, 최솟값, 최댓값) kg
+SEGMENTS = {
+    "trunk": ("몸통", 5, 80),
+    "left_arm": ("왼팔", 0.3, 15),
+    "right_arm": ("오른팔", 0.3, 15),
+    "left_leg": ("왼다리", 1, 40),
+    "right_leg": ("오른다리", 1, 40),
+}
+LEVELS = ("UNDER", "NORMAL", "OVER")
+# 결과지에 적힌 말을 저장하는 값으로 바꾼다 (띄어쓰기를 빼고 소문자로 비교)
+LEVEL_ALIASES = {
+    "표준이하": "UNDER", "under": "UNDER", "low": "UNDER",
+    "표준": "NORMAL", "normal": "NORMAL",
+    "표준이상": "OVER", "over": "OVER", "high": "OVER",
+}
 
 
 def extract_body_composition(upload):
-    """업로드한 이미지에서 6개 항목을 읽어 dict로 돌려준다. AI가 실패하면 GMSError."""
+    """업로드한 이미지에서 체성분, 인바디 점수, 부위별 근육을 읽어 dict로 돌려준다. AI가 실패하면 GMSError."""
     temp_path = save_temp_image(upload)
     try:
         client = GMSClient(timeout=EXTRACT_TIMEOUT_SECONDS)
@@ -99,15 +116,53 @@ def clean_result(result):
     if weight and fat and percentage and abs(fat / weight * 100 - percentage) > 2:
         messages.append("체중, 체지방량, 체지방률이 서로 맞지 않습니다. 결과지와 비교해 주세요.")
 
+    score = result.get("inbody_score")
+    if score is not None:
+        score = round(float(score))
+        if not SCORE_RANGE[0] <= score <= SCORE_RANGE[1]:
+            messages.append("인바디 점수가 일반적인 범위를 벗어납니다. 결과지와 비교해 주세요.")
+
     measured_at = parse_date(result["measured_at"])
     if measured_at is None:
         messages.append("측정 날짜를 확인하지 못했습니다. 직접 입력해 주세요.")
     return {
         "measured_at": measured_at,
         **values,
+        "inbody_score": score,
+        "segmental_muscle": clean_segments(result.get("segmental_muscle"), messages),
         "confidence": round(float(result["confidence"]), 2),
         "warnings": messages,
     }
+
+
+def normalize_level(text):
+    """'표준 이하', 'Under' 같은 말을 UNDER / NORMAL / OVER로 바꾼다. 모르는 말이면 None."""
+    if text is None:
+        return None
+    key = str(text).replace(" ", "").strip()
+    return key.upper() if key.upper() in LEVELS else LEVEL_ALIASES.get(key.lower())
+
+
+def clean_segments(raw, messages):
+    """AI가 읽은 부위별 근육 분석을 다섯 부위 형식으로 맞춘다. 읽은 부위가 없으면 None."""
+    if not isinstance(raw, dict):
+        return None
+    segments = {}
+    unknown_level = False
+    for key, (label, low, high) in SEGMENTS.items():
+        item = raw.get(key) if isinstance(raw.get(key), dict) else {}
+        kg = item.get("kg")
+        kg = round(float(kg), 1) if isinstance(kg, (int, float)) and not isinstance(kg, bool) else None
+        if kg is not None and not low <= kg <= high:
+            messages.append(f"{label} 근육량이 일반적인 범위를 벗어납니다. 결과지와 비교해 주세요.")
+        level = normalize_level(item.get("level"))
+        unknown_level = unknown_level or (item.get("level") is not None and level is None)
+        segments[key] = {"kg": kg, "level": level}
+    if unknown_level:
+        messages.append("부위별 등급 일부를 확인하지 못했습니다. 결과지를 보고 골라 주세요.")
+    if all(item["kg"] is None and item["level"] is None for item in segments.values()):
+        return None
+    return segments
 
 
 def parse_date(text):

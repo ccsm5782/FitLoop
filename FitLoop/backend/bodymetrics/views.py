@@ -42,3 +42,13 @@ class BodyCompositionListCreateView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user, user_confirmed=True)
+
+
+class BodyCompositionDetailView(generics.DestroyAPIView):
+    """내 체성분 기록 삭제. 다른 사람의 기록은 찾을 수 없다고 응답한다(404)."""
+
+    serializer_class = BodyCompositionSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return BodyComposition.objects.filter(user=self.request.user)

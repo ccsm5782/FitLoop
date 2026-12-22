@@ -17,9 +17,15 @@ from .models import BodyComposition
 LIST_URL = "/api/body-compositions/"
 EXTRACT_URL = "/api/body-compositions/extract/"
 
+SEGMENTS = {
+    "trunk": {"kg": 24.6, "level": "NORMAL"}, "left_arm": {"kg": 3.2, "level": "UNDER"},
+    "right_arm": {"kg": 3.3, "level": "NORMAL"}, "left_leg": {"kg": 9.1, "level": "NORMAL"},
+    "right_leg": {"kg": 9.2, "level": "OVER"},
+}
 AI_RESULT = {
     "measured_at": "2026-12-16", "weight_kg": 72.4, "skeletal_muscle_mass_kg": 32.1,
-    "body_fat_mass_kg": 14.8, "body_fat_percentage": 20.4, "bmi": 23.6, "confidence": 0.91, "warnings": [],
+    "body_fat_mass_kg": 14.8, "body_fat_percentage": 20.4, "bmi": 23.6, "inbody_score": 73,
+    "segmental_muscle": SEGMENTS, "confidence": 0.91, "warnings": [],
 }
 
 
@@ -105,6 +111,33 @@ class ExtractTests(BodyTestCase):
         self.assertIn("체중 값이 일반적인 범위", text)
         self.assertIn("측정 날짜", text)
 
+    def test_reads_score_and_segment_words(self):
+        segments = {
+            "trunk": {"kg": 24.6, "level": "표준"}, "left_arm": {"kg": 3.2, "level": "표준 이하"},
+            "right_arm": {"kg": 33, "level": "Over"}, "left_leg": {"kg": None, "level": "모르겠음"},
+        }
+        self.generate_json.return_value = {**AI_RESULT, "inbody_score": 72.6, "segmental_muscle": segments}
+        res = self.extract()
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertEqual(res.data["inbody_score"], 73)
+        result = res.data["segmental_muscle"]
+        self.assertEqual(
+            [result[key]["level"] for key in SEGMENTS], ["NORMAL", "UNDER", "OVER", None, None]
+        )
+        self.assertEqual(result["right_leg"], {"kg": None, "level": None})
+        text = " ".join(res.data["warnings"])
+        self.assertIn("오른팔 근육량이 일반적인 범위", text)
+        self.assertIn("부위별 등급 일부", text)
+
+    def test_old_answer_without_new_items_still_works(self):
+        answer = dict(AI_RESULT)
+        del answer["inbody_score"], answer["segmental_muscle"]
+        self.generate_json.return_value = answer
+        res = self.extract()
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertIsNone(res.data["inbody_score"])
+        self.assertIsNone(res.data["segmental_muscle"])
+
     def test_nothing_found(self):
         self.generate_json.return_value = {
             key: (None if key not in ("confidence", "warnings") else value) for key, value in AI_RESULT.items()
@@ -134,6 +167,45 @@ class BodyCompositionTests(BodyTestCase):
             self.assertEqual(res.status_code, 400, (field, bad))
             self.assertIn(field, res.data)
 
+    def test_save_score_and_segments(self):
+        partial = {"trunk": {"kg": "24.62", "level": "NORMAL"}, "left_arm": {"kg": "", "level": "UNDER"}}
+        res = self.save(inbody_score=73, segmental_muscle=partial)
+        self.assertEqual(res.status_code, 201, res.data)
+        self.assertEqual(res.data["inbody_score"], 73)
+        self.assertEqual(res.data["segmental_muscle"]["trunk"], {"kg": 24.6, "level": "NORMAL"})
+        self.assertEqual(res.data["segmental_muscle"]["left_arm"], {"kg": None, "level": "UNDER"})
+        self.assertEqual(res.data["segmental_muscle"]["right_leg"], {"kg": None, "level": None})
+        empty = {key: {"kg": None, "level": ""} for key in SEGMENTS}
+        self.assertIsNone(self.save(segmental_muscle=empty).data["segmental_muscle"])
+
+    def test_rejects_wrong_score_and_segments(self):
+        bad_values = (
+            ("inbody_score", 150), ("inbody_score", -1),
+            ("segmental_muscle", {"head": {"kg": 3}}),
+            ("segmental_muscle", {"trunk": {"kg": 24, "level": "GOOD"}}),
+            ("segmental_muscle", {"left_arm": {"kg": 40}}),
+            ("segmental_muscle", {"left_arm": {"kg": "많음"}}),
+            ("segmental_muscle", {"left_arm": {"kg": True}}),
+            ("segmental_muscle", ["trunk"]),
+        )
+        for field, bad in bad_values:
+            res = self.save(**{field: bad})
+            self.assertEqual(res.status_code, 400, (field, bad))
+            self.assertIn(field, res.data)
+        self.assertFalse(BodyComposition.objects.exists())
+
+    def test_delete_own_record_only(self):
+        mine = self.save().data["id"]
+        other = get_user_model().objects.create_user(username="other", nickname="다른사람", password="fitloop1234!")
+        theirs = BodyComposition.objects.create(user=other, measured_at="2026-12-01", weight_kg=90).id
+        res = self.client.delete(f"{LIST_URL}{theirs}/")
+        self.assertEqual(res.status_code, 404)
+        self.assertEqual(res.data["detail"], "요청한 항목을 찾을 수 없습니다.")
+        self.assertTrue(BodyComposition.objects.filter(id=theirs).exists())
+        self.assertEqual(self.client.delete(f"{LIST_URL}{mine}/").status_code, 204)
+        self.assertFalse(BodyComposition.objects.filter(id=mine).exists())
+        self.assertEqual(self.client.delete(f"{LIST_URL}{mine}/").status_code, 404)
+
     def test_list_is_own_array_sorted_by_date(self):
         self.save(measured_at="2026-12-16")
         self.save(measured_at="2026-11-20")
@@ -146,3 +218,4 @@ class BodyCompositionTests(BodyTestCase):
         self.client.force_authenticate(user=None)
         self.assertEqual(self.client.get(LIST_URL).status_code, 401)
         self.assertEqual(self.client.post(EXTRACT_URL).status_code, 401)
+        self.assertEqual(self.client.delete(f"{LIST_URL}1/").status_code, 401)
