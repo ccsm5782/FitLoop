@@ -18,6 +18,8 @@ function formatDate(value) {
   <article class="card">
     <header class="meta">
       <strong>{{ props.post.author.nickname }}</strong>
+      <!-- 명세서 5절 피드 목업의 연속 배지. 계획한 운동을 지킨 횟수라 "회"로 센다 (S-11) -->
+      <span v-if="props.post.author_streak > 0" class="streak">🔥 {{ props.post.author_streak }}회 연속</span>
       <span class="muted">{{ formatDate(props.post.created_at) }}</span>
     </header>
 
@@ -44,6 +46,7 @@ function formatDate(value) {
 <style scoped>
 .card { border: 1px solid #e4e7ec; border-radius: 14px; padding: 16px; background: #fff; display: grid; gap: 10px; }
 .meta { display: flex; gap: 8px; align-items: baseline; }
+.streak { font-size: 0.85rem; color: #b54708; background: #fffaeb; border-radius: 999px; padding: 1px 8px; }
 .body { color: inherit; text-decoration: none; display: grid; gap: 10px; }
 h2 { margin: 0; font-size: 18px; }
 .content { margin: 0; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
