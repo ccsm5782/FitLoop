@@ -11,10 +11,12 @@ import {
 } from '@/api/community'
 import { getSession } from '@/api/workouts'
 import RoutineSnapshotCard from '@/components/community/RoutineSnapshotCard.vue'
+import { useAuthStore } from '@/stores/auth'
 
 // /community/new 와 /community/:id/edit 를 함께 처리한다
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
 const editId = computed(() => (route.params.id ? Number(route.params.id) : null))
 
 const form = reactive({
@@ -30,6 +32,10 @@ const submitting = ref(false)
 const error = ref('')
 // 주소의 ?session= 운동을 고를 수 없을 때 보여 줄 안내
 const sessionNotice = ref('')
+// 수정 화면: 게시물을 못 불러왔거나 남의 게시물이면 폼 대신 안내만 보여 준다
+const loadFailed = ref(false)
+const postAuthorId = ref(null)
+const notAuthor = computed(() => Boolean(postAuthorId.value && authStore.user && postAuthorId.value !== authStore.user.id))
 
 const selectedSession = computed(() =>
   sessions.value.find((session) => session.id === form.workout_session),
@@ -116,8 +122,11 @@ async function loadPost() {
     form.content = data.content
     form.show_set_details = data.show_set_details
     editingSnapshot.value = data.routine_snapshot
+    postAuthorId.value = data.author.id
+    if (!authStore.user) authStore.fetchMe().catch(() => {})
   } catch (e) {
-    error.value = errorMessage(e, '게시물을 불러오지 못했습니다.')
+    loadFailed.value = true
+    error.value = e.response?.status === 404 ? '삭제되었거나 없는 게시물입니다.' : errorMessage(e, '게시물을 불러오지 못했습니다.')
   }
 }
 
@@ -152,6 +161,11 @@ onMounted(async () => {
   <main>
     <h1>{{ editId ? '후기 수정' : '운동 후기 작성' }}</h1>
     <p v-if="loading" class="muted">불러오는 중...</p>
+
+    <template v-else-if="loadFailed || notAuthor">
+      <p class="error" role="alert">{{ notAuthor ? '본인이 쓴 후기만 수정할 수 있습니다.' : error }}</p>
+      <RouterLink to="/community">← 목록으로</RouterLink>
+    </template>
 
     <form v-else @submit.prevent="submit">
       <template v-if="!editId">

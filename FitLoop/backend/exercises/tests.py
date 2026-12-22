@@ -37,6 +37,12 @@ class ExerciseApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["external_id"], "Barbell_Squat")
 
+    def test_missing_exercise_returns_korean_message(self):
+        # get_object_or_404의 영어 문구 대신 공통 한글 문구 (config/exceptions.py)
+        response = self.client.get("/api/exercises/999999/")
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.data, {"detail": "요청한 항목을 찾을 수 없습니다."})
+
 
 class NamesKoTests(APITestCase):
     def test_common_exercises_all_have_korean_name(self):
