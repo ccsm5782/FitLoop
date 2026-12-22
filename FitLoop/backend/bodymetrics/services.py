@@ -27,6 +27,7 @@ EXTRACT_TIMEOUT_SECONDS = 60
 
 # (이름, 최솟값, 최댓값) 이 범위를 벗어나면 저장할 수 없고, 추출 결과에는 확인 안내를 붙인다
 VALUE_RANGES = {
+    "height_cm": ("키", 50, 250),
     "weight_kg": ("체중", 20, 400),
     "skeletal_muscle_mass_kg": ("골격근량", 5, 150),
     "body_fat_mass_kg": ("체지방량", 0.5, 300),
@@ -103,7 +104,7 @@ def clean_result(result):
     messages = [str(item)[:200] for item in result["warnings"][:5]]
     values = {}
     for field, (label, low, high) in VALUE_RANGES.items():
-        value = result[field]
+        value = result.get(field)  # 키는 예전 응답에 없을 수 있다
         values[field] = None if value is None else round(float(value), 1)
         if value is not None and not low <= value <= high:
             messages.append(f"{label} 값이 일반적인 범위를 벗어납니다. 결과지와 비교해 주세요.")

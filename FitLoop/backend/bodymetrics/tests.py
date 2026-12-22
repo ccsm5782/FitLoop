@@ -12,6 +12,8 @@ from rest_framework.test import APITestCase
 
 from ai.exceptions import GMSServerError, GMSTimeoutError, GMSValidationError
 
+from profiles.models import UserProfile
+
 from .models import BodyComposition
 
 LIST_URL = "/api/body-compositions/"
@@ -23,7 +25,7 @@ SEGMENTS = {
     "right_leg": {"kg": 9.2, "level": "OVER"},
 }
 AI_RESULT = {
-    "measured_at": "2026-12-16", "weight_kg": 72.4, "skeletal_muscle_mass_kg": 32.1,
+    "measured_at": "2026-12-16", "height_cm": 175.0, "weight_kg": 72.4, "skeletal_muscle_mass_kg": 32.1,
     "body_fat_mass_kg": 14.8, "body_fat_percentage": 20.4, "bmi": 23.6, "inbody_score": 73,
     "segmental_muscle": SEGMENTS, "confidence": 0.91, "warnings": [],
 }
@@ -102,13 +104,16 @@ class ExtractTests(BodyTestCase):
             self.assertEqual(self.extract(image_file(*args)).status_code, 200, args)
 
     def test_missing_and_strange_values(self):
-        self.generate_json.return_value = {**AI_RESULT, "measured_at": "2999-01-01", "bmi": None, "weight_kg": 724}
+        self.generate_json.return_value = {
+            **AI_RESULT, "measured_at": "2999-01-01", "bmi": None, "weight_kg": 724, "height_cm": 17.5,
+        }
         res = self.extract()
         self.assertIsNone(res.data["measured_at"])
         self.assertIsNone(res.data["bmi"])
         self.assertEqual(res.data["weight_kg"], 724.0)
         text = " ".join(res.data["warnings"])
         self.assertIn("체중 값이 일반적인 범위", text)
+        self.assertIn("키 값이 일반적인 범위", text)
         self.assertIn("측정 날짜", text)
 
     def test_reads_score_and_segment_words(self):
@@ -131,10 +136,11 @@ class ExtractTests(BodyTestCase):
 
     def test_old_answer_without_new_items_still_works(self):
         answer = dict(AI_RESULT)
-        del answer["inbody_score"], answer["segmental_muscle"]
+        del answer["inbody_score"], answer["segmental_muscle"], answer["height_cm"]
         self.generate_json.return_value = answer
         res = self.extract()
         self.assertEqual(res.status_code, 200, res.data)
+        self.assertIsNone(res.data["height_cm"])
         self.assertIsNone(res.data["inbody_score"])
         self.assertIsNone(res.data["segmental_muscle"])
 
@@ -205,6 +211,26 @@ class BodyCompositionTests(BodyTestCase):
         self.assertEqual(self.client.delete(f"{LIST_URL}{mine}/").status_code, 204)
         self.assertFalse(BodyComposition.objects.filter(id=mine).exists())
         self.assertEqual(self.client.delete(f"{LIST_URL}{mine}/").status_code, 404)
+
+    def test_newest_record_updates_profile_height_and_weight(self):
+        res = self.save(measured_at="2026-12-16", weight_kg=72.4, height_cm=175.5)  # 프로필이 없어도 저장된다
+        self.assertEqual((res.status_code, res.data["height_cm"]), (201, 175.5))
+        profile = UserProfile.objects.create(
+            user=self.user, birth_year=2000, height_cm=170, weight_kg=70, goal="HEALTH", level="BEGINNER",
+            days_per_week=3, minutes_per_session=60, location="GYM", disclaimer_agreed_at=timezone.now(),
+        )
+
+        def body():
+            profile.refresh_from_db()
+            return float(profile.height_cm), float(profile.weight_kg)
+
+        self.save(measured_at="2026-12-18", weight_kg=71.8, height_cm=175.4)
+        self.assertEqual(body(), (175.4, 71.8))
+        self.save(measured_at="2026-12-01", weight_kg=74.0, height_cm=175.0)  # 지난 기록은 반영하지 않는다
+        self.assertEqual(body(), (175.4, 71.8))
+        self.save(measured_at="2026-12-18", weight_kg=71.2)  # 키를 못 읽었으면 체중만 바꾼다
+        self.assertEqual(body(), (175.4, 71.2))
+        self.assertEqual(self.save(height_cm=30).status_code, 400)
 
     def test_list_is_own_array_sorted_by_date(self):
         self.save(measured_at="2026-12-16")

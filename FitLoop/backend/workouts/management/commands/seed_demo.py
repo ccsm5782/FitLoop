@@ -127,7 +127,8 @@ class Command(BaseCommand):
         today = timezone.localdate()
         BodyComposition.objects.bulk_create(
             BodyComposition(
-                user=user, measured_at=today - timedelta(days=ago), weight_kg=weight, skeletal_muscle_mass_kg=muscle,
+                user=user, measured_at=today - timedelta(days=ago), height_cm=data["profile"]["height_cm"],
+                weight_kg=weight, skeletal_muscle_mass_kg=muscle,
                 body_fat_mass_kg=fat, body_fat_percentage=percentage, bmi=bmi, inbody_score=score,
                 segmental_muscle=parts,
             )
