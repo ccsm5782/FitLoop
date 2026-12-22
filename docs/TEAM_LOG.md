@@ -33,7 +33,7 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 | 인바디 점수·부위별 근육, 체성분 변화 그래프, 기록 삭제 | 김유민 | 완료 (`feature/inbody-detail`, 아래 Y-11). 올리기·입력 화면 정리 (`feature/inbody-forms`, 아래 Y-16) |
 | README, 데모 데이터 | 공동 | 완료 (최성민 느낀 점 작성, 김유민 느낀 점만 남음) |
 | 기획서, 간트차트 (제출물) | 최성민 | 완료 (`docs/submission/`, 파일 이름과 표지의 조 번호 "n조"는 확인 뒤 고침) |
-| 발표 자료 | 공동 | 초안 완료 (S-12에서 확인) |
+| 발표 자료 | 공동 | 초안 완료. 12/22 4주 루틴 프롬프트 반영 (S-12에서 확인) |
 | 전체 통합 테스트, master 병합 | 공동 | 시나리오 테스트 완료(12/21, 아래 작업 기록), master 병합은 12/22 |
 
 ---
@@ -93,6 +93,12 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
 
 ### 작업 기록
 
+- **2026-12-22** (`feature/yumin-followup`, Y-21~Y-26 확인과 샘플)
+  - 유민님 12/22 작업(d701c65까지)을 받아 `migrate`(`workouts 0003`)를 돌렸다. 테스트 229개 통과, `npm run build` 통과.
+  - 바뀐 성민님 파일(`ai/prompts.py`, 스키마, `workouts`의 모델·selectors·services·adjustments·serializers, 운동 수행·오늘의 운동 화면)을 읽어 봤고 고칠 곳은 없었다.
+  - API 샘플: 데모 DB 복사본에서 실제 응답과 비교해 계획 운동이 들어가는 샘플 5개에 `is_added`를 넣었다. 운동 추가 API 샘플 3개(`workouts/exercise_options.json`, `add_exercise.request.json`, `add_exercise.json`)를 실제 응답으로 만들고 `CONVENTIONS.md` 6절에 설명(조건, 근거 문구는 `notes`, 400이 나는 경우, 빼기 204)을 적었다. 이미 있는 운동 추가와 직접 추가하지 않은 운동 빼기가 400인 것도 확인했다.
+  - 발표 자료: 부록의 4주 루틴 프롬프트를 지금 전문으로 바꾸고 길어서 두 장으로 나눴다(1/2 규칙 1~6, 2/2 규칙 7~13과 응답 형식). 본문 "4주 루틴" 장은 체성분과 무게, 주차별 변화, 생성 시간 7~19초로 고쳤다.
+  - 마이그레이션과 공통 파일 변경은 없다(문서와 샘플만).
 - **2026-12-22** (`feature/submission-docs`, 제출 문서와 Y-10)
   - 제출용 기획서와 간트차트를 `docs/submission/`에 넣었다. 기획서는 제공된 양식(0~6장)에 맞춰 요구사항, AI 기능 설계, WBS, 데이터, 추천 설계, ERD와 모델 표, Use Case, 화면 설계와 캡처, API 28개, 보안 설계를 적었다(docx와 같은 내용의 PDF). 간트차트는 제공된 템플릿에 12/11 계획과 12/22 진행 상황을 넣었다. 유민님 작업이 더 올라오면 숫자와 화면을 다시 맞춘다. 고칠 곳이 보이면 알려 주세요.
   - README "느낀 점"에 최성민 문단을 넣었다. 유민님 자리는 주석으로 남겨 두었다.
@@ -343,12 +349,13 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
   - **확인 부탁:** 안내 문구를 짧은 말투로 바꿨어요("AI가 4주 루틴을 짜고 있어요", "새 플랜을 만들면 지금 플랜은 보관되고 오늘부터 다시 시작해요" 등). 아래 의료 안내 문장도 같은 뜻으로 말투만 바꿨으니 표현을 봐 주세요.
   - 12/22 확인. 로직과 API 호출은 그대로이고, 바뀐 안내 문구와 의료 안내 문장도 뜻이 같아 그대로 둔다. `npm run build` 통과.
 
-- [ ] **Y-21. 운동 수행 화면을 다듬고 RPE를 숫자 버튼으로 바꿨어요 (화면만, API·데이터 변경 없음)** (`feature/session-ui`, 아래 작업 기록)
+- [x] **Y-21. 운동 수행 화면을 다듬고 RPE를 숫자 버튼으로 바꿨어요 (화면만, API·데이터 변경 없음)** (`feature/session-ui`, 아래 작업 기록)
   - **바뀐 성민님 파일:** `WorkoutSessionView.vue`, `components/workout/ExerciseLogCard.vue`. 불러오기, 종목 저장, 운동 완료, 대체 운동 열기와 저장하는 값(`satisfaction`, `rpe`, `pain_*`, `sets`, `overall_rpe` 등)은 그대로이고 배치와 입력 방식만 바꿨어요.
   - **바뀐 입력:** 종목 RPE와 오늘 전체 강도(RPE)가 고르기 칸에서 1~10 숫자 버튼으로 바뀌었어요(종목 RPE는 다시 누르면 지워짐). 통증 부위도 고르기 칸 대신 부위 버튼이에요. 전에는 브라우저의 `required`가 막던 "통증 부위 안 고름", "전체 강도 안 고름"을 이제 저장 전에 직접 확인해서 "통증 부위를 골라 주세요." 같은 안내를 띄워요.
   - **새 파일(제 파일):** `components/workout/ScorePicker.vue`(숫자 버튼 칸, RPE 1~10의 뜻 `RPE_LABELS`), `components/workout/PainField.vue`(통증 체크와 부위 버튼). `labels.js`, `fitloop.css`, `ExerciseImageGallery.vue`는 고치지 않았어요.
+  - 12/22 확인. 저장하는 값과 API 호출은 그대로이고 `npm run build` 통과. 고칠 곳 없음.
 
-- [ ] **Y-22. AI 루틴이 체성분을 보고 시작 중량까지 정하고, 운동 화면에서 운동을 추가할 수 있어요 (pull 뒤 `migrate` 필요)** (`feature/session-ui`, 아래 작업 기록)
+- [x] **Y-22. AI 루틴이 체성분을 보고 시작 중량까지 정하고, 운동 화면에서 운동을 추가할 수 있어요 (pull 뒤 `migrate` 필요)** (`feature/session-ui`, 아래 작업 기록)
   - **할 일:** pull한 뒤 `FitLoop/backend`에서 `python manage.py migrate`를 실행해 주세요(`workouts 0003_planned_exercise_is_added`). 데모 플랜에도 중량을 넣었으니 `seed_demo --reset`을 다시 하면 오늘의 운동에 중량이 보여요.
   - **바뀐 성민님 파일:**
     - `ai/prompts.py`: 4주 루틴 규칙 9·10을 넣었어요(세트·횟수·중량을 체성분에 맞추기, `weight_kg` 단위, 맨몸·밴드·hold는 null). 원래 9~11번은 11~13번이 됐어요. 사용자 메시지에 "체성분" 한 줄, JSON 예시에 `"weight_kg": 40`. 운동 화면에서 추가한 운동용 프롬프트(`ADD_EXERCISE_*`)도 이 파일에 새로 넣었어요(프롬프트는 이 파일에만 둔다는 규칙대로).
@@ -363,8 +370,9 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
     - 발표 자료 부록의 "프롬프트 전문"(S-12)이 바뀐 4주 루틴 프롬프트와 달라요. 규칙 9·10과 체성분 줄을 반영해 주세요.
     - API 샘플: 계획 운동(`plan.json`, `today.json`, 세션 응답)에 `is_added`가 생기고, `target_weight`가 처음 루틴부터 채워져요. 새 API 3개(`exercise-options`, 운동 추가, 빼기)의 샘플과 `CONVENTIONS.md` 6절 설명도 부탁해요(샘플은 최성민 관리 규칙). 요청·응답 모양은 README "화면과 API"에 적었어요.
   - **실제 GMS 확인:** 민수 프로필과 체성분을 복사한 임시 계정으로 4주 루틴을 만들었더니 8초 걸렸고, 56개 중 44개에 중량이 들어갔어요(나머지는 맨몸·버티는 운동). 1→3주차는 오르고 4주차는 조금 내려가요(레그 프레스 70 → 72.5 → 75 → 72.5kg). 임시 계정은 지웠어요.
+  - 12/22 `migrate`(`workouts 0003`) 완료. 바뀐 파일을 읽어 봤고 고칠 곳은 없었다. 데모 DB 복사본의 실제 응답과 비교해 `plan.json`, `today.json`, `session_detail.json`, `replace.json`, `move_to_today.json`에 `is_added`를 넣고(`today.json`은 중량도 채움), 새 샘플 `workouts/exercise_options.json`, `add_exercise.request.json`, `add_exercise.json`을 실제 응답으로 만들어 `CONVENTIONS.md` 6절에 적었다. 발표 자료 부록의 4주 루틴 프롬프트를 새 전문으로 바꿨다(길어서 두 장, 본문 "4주 루틴" 장도 체성분·무게와 7~19초로 고침).
 
-- [ ] **Y-23. 새 4주 루틴을 만들 때 만족도가 계속 낮았던 운동은 후보에서 빼요 (migrate 필요 없음)** (`feature/routine-rating`, 아래 작업 기록)
+- [x] **Y-23. 새 4주 루틴을 만들 때 만족도가 계속 낮았던 운동은 후보에서 빼요 (migrate 필요 없음)** (`feature/routine-rating`, 아래 작업 기록)
   - **기준:** 한 운동을 5번 이상 평가했고 평균 만족도가 1점 미만이면 새 루틴 후보에서 빠져요. 다음 주 조정은 지금 기준 그대로예요(한 번만 평가했어도 평균 1점 미만이면 뺌).
   - **바뀐 성민님 파일:**
     - `workouts/selectors.py`: `DISLIKED_RATING = 1`, `NEW_ROUTINE_MIN_RATINGS = 5`, `disliked_exercise_ids(user, min_ratings=1)`를 넣었어요.
@@ -372,23 +380,27 @@ Claude Code가 시작할 때마다 이 문서를 자동으로 읽게 하려면, 
     - `workouts/adjustments.py`: 다음 주 조정에서 직접 쓰던 쿼리(`rating_count__gt=0, rating_avg__lt=1`)를 같은 함수 `disliked_exercise_ids(user)`로 바꿨어요. 기준이 같아서 결과도 같아요.
     - `test_routine.py`: 5번·평균 0.8은 빠지고, 4번·평균 0과 10번·평균 1은 남는지 확인하는 테스트 1개를 더했어요.
   - **바뀌지 않은 것:** 프롬프트, API, 화면, DB는 그대로예요. RPE와 지난 중량은 지금처럼 다음 주 조정에서만 써요.
+  - 12/22 확인. 다음 주 조정의 기준은 그대로인 것을 코드로 봤다. 고칠 곳 없음.
 
-- [ ] **Y-24. 후기·댓글 작성자에서 로그인 아이디를 빼고, 운동 달력 응답에 플랜 기간을 넣었어요 (migrate 필요 없음)** (`feature/author-calendar`, 아래 작업 기록)
+- [x] **Y-24. 후기·댓글 작성자에서 로그인 아이디를 빼고, 운동 달력 응답에 플랜 기간을 넣었어요 (migrate 필요 없음)** (`feature/author-calendar`, 아래 작업 기록)
   - **바뀐 응답:** 커뮤니티 글 목록·상세·작성·수정과 댓글의 `author`가 `{"id", "nickname"}`만 보내요(`username` 빠짐). `GET /api/dashboard/calendar/`에 `"plan": {"start_date", "end_date"}`가 생겼어요(지금 플랜이 없으면 `null`).
   - **성민님 파일은 바꾸지 않았어요.** 프론트에서 `author.username`을 쓰는 곳이 없는 것도 확인했어요(`author.id`, `author.nickname`만 씀).
   - **샘플과 규칙 문서도 제가 고쳤어요(알림만):** API 샘플 `community/post.json`, `posts.json`, `comments.json`의 `author`에서 `username`을 빼고, `dashboard/calendar.json`에 `plan`을 넣었어요. `CONVENTIONS.md` 5절은 `UserSummary`(본인 정보)와 `Author`(게시물·댓글 작성자)로 나눴고, 6절 달력 설명에 `plan`을 적었어요. `auth/me.json`, `profile/profile.json`의 `username`은 본인 정보라 그대로예요. 샘플은 원래 성민님 관리라 바뀐 곳만 한번 봐 주세요.
+  - 12/22 확인. `calendar.json`은 실제 응답과 항목이 같고 `plan`도 맞다. 데모에 게시물이 없어 커뮤니티 샘플은 코드(`AuthorSerializer`)로만 봤다.
 
-- [ ] **Y-25. 쉬는 날에 이번 주 다음 운동을 오늘로 당겨서 할 수 있어요 (migrate 필요 없음)** (`feature/move-workout`, 아래 작업 기록)
+- [x] **Y-25. 쉬는 날에 이번 주 다음 운동을 오늘로 당겨서 할 수 있어요 (migrate 필요 없음)** (`feature/move-workout`, 아래 작업 기록)
   - **새 API:** `POST /api/workout-days/{id}/move-to-today/` (`replacements` 앱). 그 운동의 `scheduled_date`만 오늘로 바꾸고 `{"workout_day", "moved_from"}`을 돌려줘요. 오늘 운동이 이미 있거나, 플랜의 다른 주이거나, 더 가까운 운동이 있거나, 시작·완료했거나, 지난 플랜이면 400이에요.
   - **바뀐 성민님 파일:** `TodayWorkoutView.vue`의 쉬는 날 카드에 안내 한 줄과 "오늘 하기" 버튼을 넣었어요. 다음 운동이 같은 주이고 시작 전일 때만 보이고, 확인 창을 거쳐요. 옮긴 뒤에는 "12월 23일 (수) 운동을 오늘로 옮겼어요. 그날은 쉬는 날이 돼요." 알림과 함께 그 운동이 오늘의 운동으로 바로 떠요. 운동 목록과 시작 버튼은 그대로예요.
   - **영향:** 날짜만 바뀌어서 출석, 연속 운동, 대시보드 달력, 플랜 화면이 따로 고치지 않아도 오늘 기준으로 맞춰져요(원래 날은 쉬는 날). 다음 주 조정이 한 주 기록을 보기 때문에 같은 주 안에서만 옮기게 했어요. `workouts` 모델, 프롬프트, `seed_demo`는 그대로예요.
   - **샘플(알림만):** `workouts/move_to_today.json`을 더하고 `CONVENTIONS.md` 6절 표에 한 줄 적었어요.
+  - 12/22 확인. 실제 응답에는 계획 운동마다 `is_added`가 있어서 `move_to_today.json`에도 넣었다(Y-22와 같은 이유).
 
-- [ ] **Y-26. 4주 루틴이 주차마다 급하게 바뀌지 않게 프롬프트를 고쳤어요 (migrate 필요 없음)** (`feature/gradual-progression`, 아래 작업 기록)
+- [x] **Y-26. 4주 루틴이 주차마다 급하게 바뀌지 않게 프롬프트를 고쳤어요 (migrate 필요 없음)** (`feature/gradual-progression`, 아래 작업 기록)
   - **바뀐 성민님 파일:** `ai/prompts.py`의 `ROUTINE_SYSTEM_PROMPT` 규칙 6번만 고쳤어요. 응답 구조, 검증 코드, 다음 주 조정, `seed_demo`는 그대로예요.
   - **새 기준:** 2주차는 중량을 두고 전체 세트만 10% 이내로, 3주차는 세트를 두고 중량만 한 단계(바벨·머신·케이블 25kg 이상 2.5kg, 덤벨·케틀벨 10kg 이상 1kg), 4주차는 세트를 20~30% 줄이고 중량은 2주차로 돌아가요.
   - **알아 둘 점:** 프롬프트로만 정한 기준이라 AI가 3주차 중량을 더 올리거나 4주차 세트를 더 줄일 때가 있어요. 코드로 막지는 않아요.
   - **확인 부탁:** 발표 자료 부록의 "프롬프트 전문"(S-12)에 바뀐 규칙 6번을 반영해 주세요.
+  - 12/22 발표 자료 부록 프롬프트 전문에 새 규칙 6번을 넣었다(Y-22와 같이).
 
 ### 작업 기록
 

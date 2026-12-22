@@ -28,7 +28,8 @@
         "notes": "무릎이 발끝 방향과 같도록 유지",
         "is_required": true,
         "is_hold": false,
-        "replaced_from": null
+        "replaced_from": null,
+        "is_added": false
       },
       {
         "id": 902,
@@ -49,7 +50,8 @@
         "notes": "",
         "is_required": true,
         "is_hold": false,
-        "replaced_from": null
+        "replaced_from": null,
+        "is_added": false
       },
       {
         "id": 903,
@@ -70,7 +72,8 @@
         "notes": "",
         "is_required": true,
         "is_hold": false,
-        "replaced_from": null
+        "replaced_from": null,
+        "is_added": false
       },
       {
         "id": 904,
@@ -86,12 +89,13 @@
         "target_sets": 3,
         "target_reps_min": 12,
         "target_reps_max": 15,
-        "target_weight": null,
+        "target_weight": 35.0,
         "rest_seconds": 60,
         "notes": "",
         "is_required": false,
         "is_hold": false,
-        "replaced_from": null
+        "replaced_from": null,
+        "is_added": false
       },
       {
         "id": 905,
@@ -107,12 +111,13 @@
         "target_sets": 3,
         "target_reps_min": 15,
         "target_reps_max": 20,
-        "target_weight": null,
+        "target_weight": 40.0,
         "rest_seconds": 45,
         "notes": "",
         "is_required": false,
         "is_hold": false,
-        "replaced_from": null
+        "replaced_from": null,
+        "is_added": false
       }
     ]
   }

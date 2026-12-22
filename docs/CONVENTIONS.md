@@ -150,6 +150,8 @@ id와 숫자는 모두 예시다. 운동 id는 import한 데이터에 따라 PC�
 | `exercises/alternatives.json` | `GET /api/exercises/{id}/alternatives/?reason=&pain_area=&workout_day_id=` | 대체 운동 모달 (상위 5개). `workout_day_id`는 선택이고, 주면 그날 계획에 이미 있는 운동을 후보에서 뺀다 | D4 |
 | `workouts/replace.request.json`, `workouts/replace.json` | `POST /api/workout-days/{id}/replace/` | 교체 후 오늘의 운동 화면 갱신 | D4 |
 | `workouts/move_to_today.json` | `POST /api/workout-days/{id}/move-to-today/` (본문 없음). 쉬는 날에 플랜의 같은 주에서 가장 가까운 예정 운동의 날짜를 오늘로 바꾼다. `workout_day`는 `today.json`과 같은 모양, `moved_from`은 원래 날짜. 오늘 운동이 이미 있거나, 다른 주이거나, 더 가까운 운동이 있거나, 시작·완료했거나, 지난 플랜이면 400 | 오늘의 운동 쉬는 날 카드의 "오늘 하기" 버튼 | 12/22 |
+| `workouts/exercise_options.json` | `GET /api/workout-days/{id}/exercise-options/?search=&muscle=&equipment=&level=` (20개씩, 조건은 운동 목록과 같음). 운동 추가 창의 목록이고 운동 목록(`exercises/list.json`)의 한 항목에 두 값이 붙는다. `pain_areas`는 프로필 통증 부위 중 이 운동이 부담을 줄 수 있는 곳(막지 않고 알리기만 함), `in_day`는 그날 계획에 이미 있는지 | 운동 수행 화면의 "운동 추가" 창 | 12/22 |
+| `workouts/add_exercise.request.json`, `workouts/add_exercise.json` | `POST /api/workout-days/{id}/exercises/` (201). 그날 맨 뒤에 선택 운동(`is_required: false`, `is_added: true`)으로 넣는다. 응답은 `replace.json`과 같은 모양. 세트·횟수·중량은 그 운동의 최근 기록 → 없으면 AI → 실패하면 기본값 순서로 정하고, 근거는 `notes`에 온다. 이미 있는 운동, 하루 개수 초과, 완료한 날, 지난 플랜은 400. 빼기는 `DELETE /api/workout-days/{id}/exercises/{planned_id}/` (204). 직접 추가하지 않았거나 기록을 저장한 운동은 400 | 운동 수행 화면의 "운동 추가", "빼기" | 12/22 |
 
 ### 최성민이 만들고 김유민이 쓰는 것
 
@@ -164,7 +166,7 @@ id와 숫자는 모두 예시다. 운동 id는 import한 데이터에 따라 PC�
 
 | 파일 | API |
 | --- | --- |
-| `workouts/plan.json` | `POST /api/plans/generate/` (201), `GET /api/plans/current/` (없으면 404), `POST /api/plans/{id}/adjust-next-week/` (다음 주 조정). 실제 응답은 4주 전체이고 샘플은 2주만 적었다 |
+| `workouts/plan.json` | `POST /api/plans/generate/` (201), `GET /api/plans/current/` (없으면 404), `POST /api/plans/{id}/adjust-next-week/` (다음 주 조정). 실제 응답은 4주 전체이고 샘플은 2주만 적었다. 계획 운동의 `target_weight`는 처음 루틴부터 AI가 체성분을 보고 정한 값이 들어가고(맨몸·밴드·버티는 운동은 null), `is_added`는 운동 화면에서 직접 추가한 운동이면 true다. 계획 운동이 들어가는 다른 응답(`today.json`, `session_detail.json`, `replace.json`, `move_to_today.json`)도 같다 |
 | `workouts/session_detail.json` | `POST /api/workout-days/{id}/start/` (새로 시작 201, 이어하기 200, 오늘보다 뒤인 날·완료한 날·지난 플랜은 400), `GET /api/sessions/{id}/` (화면 새로고침용) |
 | `workouts/session_log.request.json`, `workouts/session_log.json` | `POST /api/sessions/{id}/logs/` (같은 종목을 다시 보내면 덮어쓴다) |
 | `body/extract.json` | `POST /api/body-compositions/extract/` (multipart `image`). 저장은 하지 않고 읽은 값만 준다. 못 읽은 값은 null. 부위별 근육은 다섯 부위가 모두 있고 부위마다 `kg`, `level` |

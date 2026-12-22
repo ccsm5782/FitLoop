@@ -28,7 +28,8 @@
         "notes": "무릎이 발끝 방향과 같도록 유지",
         "is_required": true,
         "is_hold": false,
-        "replaced_from": null
+        "replaced_from": null,
+        "is_added": false
       },
       {
         "id": 902,
@@ -49,7 +50,8 @@
         "notes": "",
         "is_required": true,
         "is_hold": false,
-        "replaced_from": null
+        "replaced_from": null,
+        "is_added": false
       },
       {
         "id": 903,
@@ -70,7 +72,8 @@
         "notes": "",
         "is_required": true,
         "is_hold": false,
-        "replaced_from": null
+        "replaced_from": null,
+        "is_added": false
       },
       {
         "id": 904,
@@ -91,7 +94,8 @@
         "notes": "",
         "is_required": false,
         "is_hold": false,
-        "replaced_from": null
+        "replaced_from": null,
+        "is_added": false
       },
       {
         "id": 905,
@@ -112,7 +116,8 @@
         "notes": "",
         "is_required": false,
         "is_hold": false,
-        "replaced_from": null
+        "replaced_from": null,
+        "is_added": false
       }
     ]
   },

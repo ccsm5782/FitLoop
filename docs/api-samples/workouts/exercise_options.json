@@ -1,0 +1,37 @@
+{
+  "count": 47,
+  "next": "http://127.0.0.1:8000/api/workout-days/7/exercise-options/?page=2&search=bench",
+  "previous": null,
+  "results": [
+    {
+      "id": 226,
+      "name_en": "Dumbbell Bench Press",
+      "name_ko": "덤벨 벤치 프레스",
+      "equipment": "dumbbell",
+      "primary_muscles": [
+        "chest"
+      ],
+      "image_urls": [
+        "/static/exercises/Dumbbell_Bench_Press/0.jpg",
+        "/static/exercises/Dumbbell_Bench_Press/1.jpg"
+      ],
+      "pain_areas": [],
+      "in_day": false
+    },
+    {
+      "id": 469,
+      "name_en": "Machine Bench Press",
+      "name_ko": "머신 벤치 프레스",
+      "equipment": "machine",
+      "primary_muscles": [
+        "chest"
+      ],
+      "image_urls": [
+        "/static/exercises/Machine_Bench_Press/0.jpg",
+        "/static/exercises/Machine_Bench_Press/1.jpg"
+      ],
+      "pain_areas": [],
+      "in_day": false
+    }
+  ]
+}
