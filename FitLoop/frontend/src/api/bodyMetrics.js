@@ -16,3 +16,7 @@ export function extractBodyComposition(file) {
 export function saveBodyComposition(payload) {
   return http.post('/body-compositions/', payload)
 }
+
+export function deleteBodyComposition(id) {
+  return http.delete(`/body-compositions/${id}/`)
+}
