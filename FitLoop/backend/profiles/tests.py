@@ -2,6 +2,10 @@ from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from bodymetrics.models import BodyComposition
+
+from .models import UserProfile
+
 
 class ProfileApiTests(APITestCase):
     def setUp(self):
@@ -59,3 +63,40 @@ class ProfileApiTests(APITestCase):
 
         response = self.client.patch("/api/profile/", {**self.payload, "pain_note": "가" * 300}, format="json")
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+    def test_level_labels(self):
+        self.assertEqual([label for _, label in UserProfile.Level.choices], ["초급", "중급", "고급"])
+
+    def test_preferred_weekdays_are_sorted_and_match_days(self):
+        response = self.client.patch("/api/profile/", {**self.payload, "preferred_weekdays": [4, 0, 2, 2]}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertEqual(response.data["preferred_weekdays"], [0, 2, 4])
+
+        for bad in ([0, 2], ["월", "수", "금"], [1, 3, 7], [True, 2, 4], "0,2,4"):
+            with self.subTest(bad=bad):
+                response = self.client.patch("/api/profile/", {"preferred_weekdays": bad}, format="json")
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertIn("preferred_weekdays", response.data)
+        response = self.client.patch("/api/profile/", {"preferred_weekdays": []}, format="json")
+        self.assertEqual(response.data["preferred_weekdays"], [])
+
+    def test_changing_days_clears_weekdays_that_no_longer_fit(self):
+        self.client.patch("/api/profile/", {**self.payload, "preferred_weekdays": [0, 2, 4]}, format="json")
+        response = self.client.patch("/api/profile/", {"minutes_per_session": 50}, format="json")
+        self.assertEqual(response.data["preferred_weekdays"], [0, 2, 4])
+        response = self.client.patch("/api/profile/", {"days_per_week": 4}, format="json")
+        self.assertEqual(response.data["preferred_weekdays"], [])
+        response = self.client.patch(
+            "/api/profile/", {"days_per_week": 2, "preferred_weekdays": [1, 3]}, format="json"
+        )
+        self.assertEqual((response.data["days_per_week"], response.data["preferred_weekdays"]), (2, [1, 3]))
+
+    def test_latest_inbody_shows_the_newest_record(self):
+        response = self.client.patch("/api/profile/", self.payload, format="json")
+        self.assertIsNone(response.data["latest_inbody"])
+        BodyComposition.objects.create(user=self.user, measured_at="2026-12-20", weight_kg="71.5", height_cm="175.2")
+        BodyComposition.objects.create(user=self.user, measured_at="2026-12-01", weight_kg="73.0")
+        response = self.client.get("/api/profile/")
+        self.assertEqual(
+            response.data["latest_inbody"], {"measured_at": "2026-12-20", "weight_kg": 71.5, "height_cm": 175.2}
+        )

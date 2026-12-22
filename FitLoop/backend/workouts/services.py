@@ -63,14 +63,29 @@ def generate_plan(user):
     if not candidates:
         raise ValidationError({"detail": "조건에 맞는 운동이 없습니다. 운동 데이터를 먼저 가져왔는지 확인해 주세요."})
 
-    offsets = day_offsets_by_week(profile.days_per_week)
+    start_date = timezone.localdate()
+    offsets = day_offsets_by_week(profile.days_per_week, profile.preferred_weekdays, start_date)
     routine = request_routine(profile, candidates, offsets)
-    save_routine(user, profile, routine)
+    save_routine(user, profile, routine, start_date=start_date)
     return get_current_plan(user)
 
 
-def day_offsets_by_week(days_per_week):
-    """{1: [0, 2, 4], 2: [7, 9, 11], ...} 플랜 시작일 기준 운동 날짜."""
+def day_offsets_by_week(days_per_week, weekdays=(), start_date=None):
+    """{1: [0, 2, 4], 2: [7, 9, 11], ...} 플랜 시작일 기준 운동 날짜.
+
+    희망 요일(0=월 ~ 6=일)이 운동일 수만큼 있으면 주차마다 그 요일에 맞춘다.
+    7일씩 끊으면 요일이 한 번씩 들어 있으므로 주차마다 운동일 수가 같다.
+    """
+    if weekdays and len(set(weekdays)) == days_per_week:
+        start_date = start_date or timezone.localdate()
+        wanted = set(weekdays)
+        return {
+            week: [
+                offset for offset in range((week - 1) * 7, week * 7)
+                if (start_date + timedelta(days=offset)).weekday() in wanted
+            ]
+            for week in range(1, WEEKS + 1)
+        }
     return {
         week: [(week - 1) * 7 + offset for offset in WEEKLY_OFFSETS[days_per_week]]
         for week in range(1, WEEKS + 1)

@@ -5,7 +5,7 @@ import { getExercise } from '@/api/exercises'
 import ExerciseImage from '@/components/ExerciseImage.vue'
 import { EQUIPMENT, MUSCLES, errorMessage, exerciseName } from '@/utils/labels'
 
-const LEVELS = { beginner: '초급', intermediate: '중급', expert: '숙련' }
+const LEVELS = { beginner: '초급', intermediate: '중급', expert: '고급' }
 
 const route = useRoute()
 const exercise = ref(null)
