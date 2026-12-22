@@ -83,6 +83,19 @@ class AdjustRuleTests(AdjustTestCase):
         self.assertEqual({item["target_weight"] for item in first}, {20.0})
         self.assertIn("완료율은 100%, 평균 RPE는 7.0", week["adjustment_reason"])
 
+    def test_unrecorded_exercise_keeps_the_planned_weight(self):
+        # 처음 루틴에서 AI가 정한 중량은 이번 주에 무게를 기록하지 않았으면 다음 주에도 이어 쓴다
+        PlannedExercise.objects.filter(workout_day__week__plan_id=self.plan_id).update(target_weight=30)
+        self.finish_today(weight=0)
+        first = self.adjusted()["days"][0]["exercises"]
+        self.assertEqual({item["target_weight"] for item in first}, {30.0})
+
+    def test_recorded_weight_wins_over_the_planned_weight(self):
+        PlannedExercise.objects.filter(workout_day__week__plan_id=self.plan_id).update(target_weight=30)
+        self.finish_today(weight=20)
+        first = self.adjusted()["days"][0]["exercises"]
+        self.assertEqual({item["target_weight"] for item in first}, {20.0})
+
     def test_easy_week_increases_weight(self):
         self.finish_today(rpe=5, weight=40)
         item = self.adjusted()["days"][0]["exercises"][0]

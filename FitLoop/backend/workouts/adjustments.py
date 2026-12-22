@@ -328,6 +328,12 @@ def save_adjusted_week(plan, week, data, weights, reason):
     if not updated:
         raise ValidationError({"detail": "다음 주는 이미 조정했습니다."})
     days = {day.scheduled_date: day for day in week.days.all()}
+    # 이번 주에 하지 않은 운동은 원래 계획의 중량(처음 루틴에서 AI가 체성분을 보고 정한 값)을 이어 쓴다
+    previous = {
+        planned.exercise_id: planned.target_weight
+        for planned in PlannedExercise.objects.filter(workout_day__week=week, target_weight__isnull=False)
+    }
+    weights = {**previous, **weights}
     PlannedExercise.objects.filter(workout_day__week=week).delete()
     planned = []
     for day_data in data["days"]:
