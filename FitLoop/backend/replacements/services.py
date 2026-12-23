@@ -320,9 +320,7 @@ def suggest_target(user, exercise):
     return {**default_target(exercise), "weight": None}, ""
 
 
-@transaction.atomic
-def add_exercise(user, workout_day, exercise):
-    """오늘 운동의 맨 뒤에 선택 운동으로 넣는다. 필수가 아니라서 출석 조건은 바뀌지 않는다."""
+def check_addable(workout_day, exercise):
     check_editable(workout_day)
     planned = workout_day.planned_exercises
     if planned.filter(exercise=exercise).exists():
@@ -330,20 +328,32 @@ def add_exercise(user, workout_day, exercise):
     if planned.count() >= MAX_EXERCISES_PER_DAY:
         raise ValidationError({"detail": f"하루 운동은 {MAX_EXERCISES_PER_DAY}개까지 넣을 수 있어요."})
 
+
+def add_exercise(user, workout_day, exercise):
+    """오늘 운동의 맨 뒤에 선택 운동으로 넣는다. 필수가 아니라서 출석 조건은 바뀌지 않는다.
+
+    트랜잭션 안에서 AI를 기다리면 그동안 다른 사람의 저장이 막혀서(SQLite), 목표를 먼저 정하고 저장만 묶는다.
+    """
+    check_addable(workout_day, exercise)
     target, note = suggest_target(user, exercise)
-    return PlannedExercise.objects.create(
-        workout_day=workout_day,
-        exercise=exercise,
-        order=(planned.aggregate(last=Max("order"))["last"] or 0) + 1,
-        target_sets=target["sets"],
-        target_reps_min=target["reps_min"],
-        target_reps_max=target["reps_max"],
-        target_weight=target["weight"],
-        rest_seconds=60,
-        notes=note,
-        is_required=False,
-        is_added=True,
-    )
+
+    with transaction.atomic():
+        # AI를 기다리는 사이에 운동을 마쳤거나 같은 운동을 넣었을 수 있어 다시 확인한다
+        workout_day = WorkoutDay.objects.select_related("week__plan").get(pk=workout_day.pk)
+        check_addable(workout_day, exercise)
+        return PlannedExercise.objects.create(
+            workout_day=workout_day,
+            exercise=exercise,
+            order=(workout_day.planned_exercises.aggregate(last=Max("order"))["last"] or 0) + 1,
+            target_sets=target["sets"],
+            target_reps_min=target["reps_min"],
+            target_reps_max=target["reps_max"],
+            target_weight=target["weight"],
+            rest_seconds=60,
+            notes=note,
+            is_required=False,
+            is_added=True,
+        )
 
 
 def remove_added_exercise(workout_day, planned):

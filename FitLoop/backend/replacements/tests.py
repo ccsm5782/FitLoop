@@ -3,6 +3,7 @@
 from datetime import timedelta
 from unittest.mock import patch
 
+from django.db import connection
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
@@ -306,7 +307,17 @@ class AddExerciseTests(ReplacementTestCase):
         BodyComposition.objects.create(
             user=self.user, measured_at=timezone.localdate(), weight_kg="72.1", skeletal_muscle_mass_kg="33.6"
         )
+        # AI는 트랜잭션 밖에서 기다린다. 안에서 기다리면 그동안 다른 사람의 저장이 막힌다
+        depth = len(connection.savepoint_ids)
+        depths = []
+
+        def answer(**kwargs):
+            depths.append(len(connection.savepoint_ids))
+            return self.generate_json.return_value
+
+        self.generate_json.side_effect = answer
         data = self.add(self.bench)
+        self.assertEqual(depths, [depth])
         self.assertEqual((data["order"], data["is_required"], data["is_added"]), (2, False, True))
         # 0.5kg 단위로 맞춘다
         self.assertEqual((data["target_sets"], data["target_reps_min"], data["target_reps_max"]), (3, 8, 12))
@@ -354,8 +365,19 @@ class AddExerciseTests(ReplacementTestCase):
             )
         self.assertIn("10개까지", str(self.add(self.bench, 400)))
         self.day.planned_exercises.filter(order__gt=1).delete()
-        WorkoutDay.objects.filter(pk=self.day.pk).update(status=WorkoutDay.Status.COMPLETED)
+
+        # AI를 기다리는 사이에 운동을 마친 경우
+        def finish(**kwargs):
+            WorkoutDay.objects.filter(pk=self.day.pk).update(status=WorkoutDay.Status.COMPLETED)
+            return self.generate_json.return_value
+
+        self.generate_json.side_effect = finish
         self.assertIn("이미 완료한 운동", str(self.add(self.bench, 400)))
+        self.assertEqual(self.day.planned_exercises.count(), 1)
+        # 처음부터 완료한 날이면 AI를 부르지 않는다
+        self.generate_json.reset_mock()
+        self.assertIn("이미 완료한 운동", str(self.add(self.bench, 400)))
+        self.generate_json.assert_not_called()
 
     def test_other_users_day_is_404(self):
         other = create_user("jisu", "지수")
