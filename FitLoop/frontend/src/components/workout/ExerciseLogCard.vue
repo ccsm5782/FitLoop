@@ -36,7 +36,8 @@ const form = reactive({
 const goal = computed(() => targetText({ ...props.planned, target_weight: null }))
 const doneSets = computed(() => form.sets.filter((item) => item.completed).length)
 const badge = computed(() => {
-  if (props.log) return { text: '기록 완료', tone: 'done' }
+  if (props.log?.completed_sets) return { text: '기록 완료', tone: 'done' }
+  if (props.log) return { text: '완료한 세트 없음', tone: 'empty' }
   if (props.planned.is_added) return { text: '직접 추가', tone: 'added' }
   return props.planned.is_required ? { text: '필수', tone: 'required' } : { text: '선택', tone: 'optional' }
 })
@@ -62,6 +63,11 @@ async function save() {
     error.value = '통증 부위를 골라 주세요.'
     return
   }
+  // 완료한 세트가 없으면 출석으로 치지 않는다. 통증 때문에 못 한 운동은 그대로 저장할 수 있다
+  if (!doneSets.value && !form.pain_occurred) {
+    error.value = '끝낸 세트의 완료 칸에 체크해 주세요.'
+    return
+  }
   saving.value = true
   try {
     const response = await saveExerciseLog(props.sessionId, {
@@ -80,7 +86,7 @@ async function save() {
 </script>
 
 <template>
-  <section class="log-card" :class="{ recorded: log }">
+  <section class="log-card" :class="{ recorded: log?.completed_sets }">
     <div class="top">
       <div class="info">
         <div class="title">
@@ -200,6 +206,7 @@ async function save() {
 .badge.required { background: #f2f4f7; color: #344054; }
 .badge.optional { background: #fff; border: 1px dashed #84adff; color: #175cd3; }
 .badge.done { background: #ecfdf3; border-color: #abefc6; color: #067647; }
+.badge.empty { background: #fffaeb; border-color: #fedf89; color: #b54708; }
 .badge.added { background: #eff6ff; border-color: #b2ddff; color: #175cd3; }
 .meta { color: #667085; font-size: 0.9rem; }
 .replaced { color: #175cd3; font-size: 0.88rem; font-weight: 500; }

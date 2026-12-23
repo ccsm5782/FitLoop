@@ -237,7 +237,7 @@ class PlanReadTests(RoutineTestCase):
 
     def test_no_plan(self):
         self.assertEqual(self.client.get(CURRENT_URL).status_code, 404)
-        self.assertEqual(self.client.get(TODAY_URL).data, {"workout_day": None})
+        self.assertIsNone(self.client.get(TODAY_URL).data["workout_day"])
 
     def test_today_and_rest_day(self):
         create_profile(self.user)
@@ -247,14 +247,14 @@ class PlanReadTests(RoutineTestCase):
         self.assertEqual(day["exercises"][0]["exercise"]["image_urls"][0], "/static/exercises/Lift_0/0.jpg")
         self.assertIsNone(day["session_id"])
         WorkoutDay.objects.filter(pk=day["id"]).delete()
-        self.assertEqual(self.client.get(TODAY_URL).data, {"workout_day": None})
+        self.assertIsNone(self.client.get(TODAY_URL).data["workout_day"])
 
     def test_other_users_plan_is_hidden(self):
         create_profile(self.user)
         self.client.post(GENERATE_URL)
         self.client.force_authenticate(create_user("other", "다른사람"))
         self.assertEqual(self.client.get(CURRENT_URL).status_code, 404)
-        self.assertEqual(self.client.get(TODAY_URL).data, {"workout_day": None})
+        self.assertIsNone(self.client.get(TODAY_URL).data["workout_day"])
 
     def test_plan_query_count_does_not_grow_with_days(self):
         create_profile(self.user)

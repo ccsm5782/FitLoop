@@ -1,4 +1,3 @@
-from django.db.models import Case, Q, Value, When
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
@@ -6,11 +5,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from exercises.models import Exercise
-from exercises.selectors import filter_exercises
+from exercises.selectors import familiar_first, filter_exercises
 from exercises.serializers import ExerciseSummarySerializer
 from profiles.models import UserProfile
 from workouts.models import WorkoutDay
-from workouts.selectors import COMMON_EXERCISES, normalize_pain_areas, workout_days
+from workouts.selectors import normalize_pain_areas, workout_days
 from workouts.serializers import PlannedExerciseSerializer, WorkoutDaySerializer
 
 from . import services
@@ -88,14 +87,8 @@ class AddableExercisesView(generics.ListAPIView):
 
     def get_queryset(self):
         self.get_day()
-        queryset = filter_exercises(Exercise.objects.filter(is_active=True), self.request.query_params)
-        # 널리 쓰는 기본 운동 → 한글 이름이 있는 운동 → 나머지 순서로 보여 준다
-        rank = Case(
-            When(external_id__in=COMMON_EXERCISES, then=Value(0)),
-            When(Q(name_ko="") | Q(name_ko__isnull=True), then=Value(2)),
-            default=Value(1),
-        )
-        return queryset.annotate(rank=rank).order_by("rank", "name_ko", "name_en")
+        exercises = Exercise.objects.filter(is_active=True)
+        return familiar_first(filter_exercises(exercises, self.request.query_params))
 
     def get_serializer_context(self):
         profile = UserProfile.objects.filter(user=self.request.user).first()

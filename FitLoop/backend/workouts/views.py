@@ -66,7 +66,11 @@ class TodayWorkoutView(APIView):
 
     def get(self, request):
         day = selectors.get_today_workout_day(request.user)
-        return Response({"workout_day": WorkoutDaySerializer(day).data if day else None})
+        return Response({
+            "workout_day": WorkoutDaySerializer(day).data if day else None,
+            # 쉬는 날에 놓친 운동을 이미 했으면 다음 운동을 당기는 버튼을 보여 주지 않는다 (김유민)
+            "worked_today": selectors.worked_today(request.user),
+        })
 
 
 class SessionStartView(APIView):

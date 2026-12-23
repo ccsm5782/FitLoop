@@ -39,9 +39,11 @@ const replacedLogs = computed(() => {
   const current = exercises.value.map(logFor)
   return session.value.exercise_logs.filter((log) => !current.includes(log))
 })
-const doneCount = computed(() => exercises.value.filter(logFor).length)
+// 출석 기준과 같이 완료한 세트가 있어야 한 것으로 센다
+const isDone = (planned) => Boolean(logFor(planned)?.completed_sets)
+const doneCount = computed(() => exercises.value.filter(isDone).length)
 const donePercent = computed(() => (exercises.value.length ? Math.round((doneCount.value / exercises.value.length) * 100) : 0))
-const requiredLeft = computed(() => exercises.value.filter((item) => item.is_required && !logFor(item)).length)
+const requiredLeft = computed(() => exercises.value.filter((item) => item.is_required && !isDone(item)).length)
 // 필수 운동을 다 하지 않아 오늘 출석이 기록되지 않은 경우. 어제까지의 연속 기록은 남아 있을 수 있다.
 const missedAttendance = computed(() => attendance.value && !attendance.value.created
   && (requiredLeft.value > 0 || !attendance.value.current_streak))

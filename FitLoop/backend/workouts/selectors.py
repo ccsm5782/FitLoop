@@ -3,7 +3,7 @@
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.apps import apps
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Q
 from django.utils import timezone
 
 from bodymetrics.models import BodyComposition
@@ -114,6 +114,26 @@ def normalize_muscles(values):
 def is_hold(exercise):
     """플랭크처럼 횟수가 아니라 시간(초)으로 하는 운동인지."""
     return exercise.force == "static"
+
+
+# 예상 시간을 계산하는 기준 (김유민)
+WARMUP_SECONDS = 5 * 60
+REP_SECONDS = 4  # 한 번 들고 내리는 시간
+MOVE_SECONDS = 2 * 60  # 다음 운동으로 옮기고 기구를 준비하는 시간
+
+
+def estimate_minutes(workout_day):
+    """계획한 운동으로 계산한 예상 시간(분). 5분 단위로 맞춘다.
+
+    AI가 준 값은 프로필의 1회 운동 시간을 거의 그대로 돌려준 것이라 세트 수와 맞지 않았다.
+    """
+    seconds = WARMUP_SECONDS
+    for planned in workout_day.planned_exercises.all():
+        reps = (planned.target_reps_min + planned.target_reps_max) / 2
+        # 버티는 운동은 target_reps가 초다
+        set_seconds = reps if is_hold(planned.exercise) else reps * REP_SECONDS
+        seconds += planned.target_sets * (set_seconds + planned.rest_seconds) + MOVE_SECONDS
+    return 5 * round(seconds / 60 / 5)
 
 
 def is_risky(exercise, pain_areas):
@@ -253,6 +273,12 @@ def get_today_workout_day(user):
 # ----------------------------------------------------------------------
 # 수행 기록 조회
 # ----------------------------------------------------------------------
+
+
+def worked_today(user):
+    """오늘 시작했거나 마친 운동이 있는지. 운동을 옮겨서 하는 것은 하루에 하나까지다. (김유민)"""
+    today = timezone.localdate()
+    return WorkoutSession.objects.filter(user=user).filter(Q(started_at__date=today) | Q(ended_at__date=today)).exists()
 
 
 def workout_sessions(user):

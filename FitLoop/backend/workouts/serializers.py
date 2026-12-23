@@ -12,7 +12,7 @@ from .models import (
     WorkoutPlan,
     WorkoutSession,
 )
-from .selectors import is_hold, posted_session_ids
+from .selectors import estimate_minutes, is_hold, posted_session_ids
 
 # ----------------------------------------------------------------------
 # 계획 (docs/api-samples/workouts/plan.json, today.json)
@@ -47,6 +47,7 @@ class PlannedExerciseSerializer(serializers.ModelSerializer):
 class WorkoutDaySerializer(serializers.ModelSerializer):
     plan_id = serializers.IntegerField(source="week.plan_id", read_only=True)
     week_number = serializers.IntegerField(source="week.week_number", read_only=True)
+    estimated_minutes = serializers.SerializerMethodField()
     session_id = serializers.SerializerMethodField()
     exercises = PlannedExerciseSerializer(source="planned_exercises", many=True, read_only=True)
 
@@ -56,6 +57,10 @@ class WorkoutDaySerializer(serializers.ModelSerializer):
             "id", "plan_id", "week_number", "scheduled_date", "title",
             "estimated_minutes", "status", "session_id", "exercises",
         )
+
+    def get_estimated_minutes(self, obj):
+        # 저장된 AI 값 대신 지금 계획으로 계산해서, 운동을 바꾸거나 추가해도 맞는다
+        return estimate_minutes(obj)
 
     def get_session_id(self, obj):
         # 가장 최근 세션. 진행 중이면 이어서 하고, 완료했으면 결과를 보여준다.

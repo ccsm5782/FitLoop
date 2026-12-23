@@ -67,6 +67,11 @@ class UserProfileSerializer(serializers.ModelSerializer):
             **validated_data,
         )
 
+    def validate_birth_year(self, value):
+        if value > timezone.localdate().year:
+            raise serializers.ValidationError("출생연도는 올해보다 뒤일 수 없습니다.")
+        return value
+
     def validate_focus_muscles(self, value):
         """'lower_back'처럼 적어도 'lower back'으로 맞추고, 모르는 부위는 거절한다."""
         muscles = []

@@ -4,7 +4,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from workouts.models import PlannedExercise, PlanWeek, WorkoutDay, WorkoutPlan
+from workouts.models import PlannedExercise, PlanWeek, WorkoutDay, WorkoutPlan, WorkoutSession
 from workouts.test_routine import create_user
 from workouts.test_sessions import SessionTestCase
 
@@ -49,9 +49,17 @@ class RecordAttendanceTests(SessionTestCase):
         res = self.complete(session_id)  # 바꾼 운동(프레스)은 하지 않고 완료
         self.assertFalse(res.data["attendance"]["created"])
 
+    def test_missed_workout_on_rest_day_counts(self):
+        self.move_to_yesterday(self.day)  # 어제 놓친 운동을 쉬는 날인 오늘 한다
+        attendance = self.finish()
+        self.assertEqual((attendance["created"], attendance["current_streak"]), (True, 1))
+
     def test_same_day_counts_once(self):
         self.finish()
+        # 어제 시작만 해 둔 운동을 오늘 이어서 마친다
         self.plan_exercise(self.move_to_yesterday(self.next_day), self.squat, 1)
+        WorkoutDay.objects.filter(pk=self.next_day.pk).update(status=WorkoutDay.Status.IN_PROGRESS)
+        WorkoutSession.objects.create(user=self.user, workout_day=self.next_day)
         planned = self.next_day.planned_exercises.get()
         attendance = self.finish(self.next_day, planned_exercise_id=planned.id)
         self.assertEqual((attendance["created"], attendance["current_streak"]), (False, 1))

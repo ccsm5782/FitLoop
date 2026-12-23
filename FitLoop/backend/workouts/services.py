@@ -37,6 +37,7 @@ from .selectors import (
     normalize_muscles,
     normalize_pain_areas,
     select_candidates,
+    worked_today,
 )
 
 logger = logging.getLogger(__name__)
@@ -47,6 +48,9 @@ ROUTINE_TIMEOUT_SECONDS = 90
 # 하루 운동 중 앞의 3개(핵심 운동)를 모두 해야 출석으로 인정한다
 REQUIRED_EXERCISES_PER_DAY = 3
 MAX_EXERCISES_PER_DAY = 10
+# 놓친 운동을 늦게 하거나 다음 운동을 당겨서 할 수 있는 범위(일). 화면은 utils/schedule.js가 같은 값을 쓴다 (김유민)
+# 2일이면 기본 요일 배치에서 주 4일까지는 놓친 운동을 모두 쉬는 날에 할 수 있다
+MAX_SHIFT_DAYS = 2
 
 # 주당 운동일 수별 요일 배치 (플랜 시작일 = 0). 쉬는 날이 고르게 들어가게 한다.
 WEEKLY_OFFSETS = {
@@ -271,15 +275,32 @@ def build_planned_exercises(day, items, weights=None):
 
 
 @transaction.atomic
+def check_late_start(user, workout_day):
+    """놓친 운동은 2일 안에, 쉬는 날에, 하루에 하나만 할 수 있다. (김유민)
+
+    계획에서 너무 멀어지지 않게 하고, 하루에 두 번 몰아서 하지 않게 한다. 출석이 하루 한 번이라
+    오늘 운동이 있는 날에 하면 연속 기록에도 들어가지 않는다.
+    """
+    today = timezone.localdate()
+    if (today - workout_day.scheduled_date).days > MAX_SHIFT_DAYS:
+        raise ValidationError({"detail": f"놓친 운동은 계획한 날부터 {MAX_SHIFT_DAYS}일 안에만 할 수 있습니다."})
+    if WorkoutDay.objects.filter(week__plan=workout_day.week.plan, scheduled_date=today).exists():
+        raise ValidationError({"detail": "오늘 할 운동이 있습니다. 놓친 운동은 쉬는 날에 할 수 있습니다."})
+    if worked_today(user):
+        raise ValidationError({"detail": "오늘 이미 다른 운동을 시작했습니다. 놓친 운동은 하루에 하나만 할 수 있습니다."})
+
+
 def start_session(user, workout_day):
     """세션을 시작한다. 이미 진행 중인 세션이 있으면 그 세션을 돌려준다. (세션, 새로 만들었는지)"""
     if workout_day.week.plan.status != WorkoutPlan.Status.ACTIVE:
         raise ValidationError({"detail": "지난 플랜의 운동은 시작할 수 없습니다."})
     if workout_day.status == WorkoutDay.Status.COMPLETED:
         raise ValidationError({"detail": "이미 완료한 운동입니다."})
-    # 지난 날의 운동은 늦게 해도 출석으로 치므로 막지 않고, 오늘보다 뒤인 날만 막는다
     if workout_day.scheduled_date > timezone.localdate():
         raise ValidationError({"detail": "아직 운동할 날이 아닙니다. 예정된 날에 시작해 주세요."})
+    # 이미 시작한 운동은 며칠이 지나도 이어서 할 수 있다
+    if workout_day.scheduled_date < timezone.localdate() and workout_day.status == WorkoutDay.Status.PLANNED:
+        check_late_start(user, workout_day)
     session, created = WorkoutSession.objects.get_or_create(
         user=user, workout_day=workout_day, status=WorkoutSession.Status.IN_PROGRESS
     )

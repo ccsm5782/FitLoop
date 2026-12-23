@@ -5,10 +5,12 @@ import { moveToToday } from '@/api/replacements'
 import { getCurrentPlan, getTodayWorkout, startWorkout } from '@/api/workouts'
 import ExerciseImageGallery from '@/components/workout/ExerciseImageGallery.vue'
 import { EQUIPMENT, MUSCLES, dateLabel, errorMessage, exerciseName, todayText } from '@/utils/labels'
+import { MAX_SHIFT_DAYS, daysBetween } from '@/utils/schedule'
 
 const router = useRouter()
 const day = ref(null)
 const plan = ref(null)
+const workedToday = ref(false) // 쉬는 날에 놓친 운동을 이미 했는지
 const loading = ref(true)
 const starting = ref(false)
 const moving = ref(false)
@@ -19,13 +21,11 @@ const today = todayText()
 const nextDay = computed(() =>
   plan.value?.weeks.flatMap((week) => week.days).find((item) => item.scheduled_date > today),
 )
-// 쉬는 날에는 이번 주의 다음 운동을 오늘로 당겨서 할 수 있다 (서버도 같은 조건을 확인한다)
-function weekOf(text) {
-  const days = Math.round((new Date(`${text}T00:00:00`) - new Date(`${plan.value.start_date}T00:00:00`)) / 86400000)
-  return Math.floor(days / 7) + 1
-}
+// 쉬는 날에는 이번 주의 다음 운동을 2일 안에서 오늘로 당겨서 할 수 있다 (서버도 같은 조건을 확인한다)
+const weekOf = (text) => Math.floor(daysBetween(plan.value.start_date, text) / 7) + 1
 const canPull = computed(() =>
-  Boolean(nextDay.value) && nextDay.value.status === 'PLANNED' && weekOf(nextDay.value.scheduled_date) === weekOf(today),
+  Boolean(nextDay.value) && nextDay.value.status === 'PLANNED' && !workedToday.value
+  && weekOf(nextDay.value.scheduled_date) === weekOf(today) && daysBetween(today, nextDay.value.scheduled_date) <= MAX_SHIFT_DAYS,
 )
 const totalSets = computed(() => day.value?.exercises.reduce((sum, item) => sum + item.target_sets, 0) ?? 0)
 
@@ -49,7 +49,9 @@ function tags(exercise) {
 async function load() {
   loading.value = true; error.value = ''
   try {
-    day.value = (await getTodayWorkout()).data.workout_day
+    const { data } = await getTodayWorkout()
+    day.value = data.workout_day
+    workedToday.value = data.worked_today
     // 쉬는 날인지, 플랜이 아예 없는지 구분한다
     if (!day.value) plan.value = (await getCurrentPlan()).data
   } catch (e) {

@@ -342,6 +342,17 @@ class MoveToTodayTests(APITestCase):
         self.later.delete()
         self.assertIn("이번 주", str(self.move(self.next_week, 400)))
 
+    def test_only_within_two_days(self):
+        self.next.delete()
+        self.assertIn("2일 안에", str(self.move(self.later, 400)))  # 3일 뒤
+        self.later.scheduled_date = self.today + timedelta(days=2)
+        self.later.save(update_fields=["scheduled_date"])
+        self.move(self.later)
+
+    def test_not_after_a_workout_today(self):
+        WorkoutSession.objects.create(user=self.user, workout_day=self.yesterday)  # 놓친 운동을 오늘 했다
+        self.assertIn("오늘 이미 다른 운동을 시작했어요", str(self.move(self.next, 400)))
+
     def test_not_when_today_already_has_a_workout(self):
         self.day(self.week1, 0, "오늘 운동")
         self.assertIn("오늘 할 운동", str(self.move(self.next, 400)))

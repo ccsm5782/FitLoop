@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
+from rest_framework.validators import UniqueValidator
 
 
 User = get_user_model()
@@ -26,6 +27,15 @@ class SignupSerializer(serializers.ModelSerializer):
             "password_confirm",
         )
         read_only_fields = ("id",)
+        extra_kwargs = {
+            "username": {"validators": [
+                User.username_validator,
+                UniqueValidator(User.objects.all(), message="이미 쓰고 있는 아이디예요."),
+            ]},
+            "nickname": {"validators": [
+                UniqueValidator(User.objects.all(), message="이미 쓰고 있는 닉네임이에요."),
+            ]},
+        }
 
     def validate(self, attrs):
         if attrs["password"] != attrs["password_confirm"]:

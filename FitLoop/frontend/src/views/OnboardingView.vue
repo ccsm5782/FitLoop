@@ -9,6 +9,7 @@ import { errorMessage } from '@/utils/labels'
 // 명세서 3절 면책 문구
 const DISCLAIMER = 'FitLoop의 운동 추천은 일반적인 정보 제공을 위한 것이며 의료적 진단이나 처방을 대체하지 않습니다. 통증, 어지럼증 또는 이상 증상이 있으면 즉시 운동을 중단하고 의료 전문가와 상담하세요.'
 const PAIN_NOTE_MAX = 300 // 백엔드 제한과 같다. AI에는 앞의 300자만 간다
+const THIS_YEAR = new Date().getFullYear() // 출생연도는 올해까지
 
 // 버튼으로 고르는 값. 화면에 보이는 순서대로 둔다
 const option = (value, label) => ({ value, label })
@@ -117,7 +118,7 @@ async function submit() {
           <label class="field">
             <span class="field-label">출생 연도</span>
             <span class="input-unit">
-              <input v-model.number="form.birth_year" type="number" inputmode="numeric" min="1900" max="2100" required />
+              <input v-model.number="form.birth_year" type="number" inputmode="numeric" min="1900" :max="THIS_YEAR" required />
               <span class="unit">년</span>
             </span>
           </label>

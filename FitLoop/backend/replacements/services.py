@@ -27,8 +27,9 @@ from workouts.selectors import (
     is_hold,
     is_risky,
     normalize_pain_areas,
+    worked_today,
 )
-from workouts.services import MAX_EXERCISES_PER_DAY, candidate_lines, profile_context
+from workouts.services import MAX_EXERCISES_PER_DAY, MAX_SHIFT_DAYS, candidate_lines, profile_context
 
 from .models import ReplaceReason, ReplacementHistory
 
@@ -273,6 +274,11 @@ def move_to_today(workout_day):
     # 운동 순서(예: 하체 → 상체)가 바뀌지 않도록 가장 가까운 다음 운동만 당긴다
     if days.filter(scheduled_date__gt=today, scheduled_date__lt=workout_day.scheduled_date).exists():
         raise ValidationError({"detail": "가장 가까운 다음 운동만 오늘로 당길 수 있어요."})
+    # 계획에서 너무 멀어지지 않게 하고, 하루에 두 번 몰아서 하지 않게 한다
+    if (workout_day.scheduled_date - today).days > MAX_SHIFT_DAYS:
+        raise ValidationError({"detail": f"{MAX_SHIFT_DAYS}일 안에 할 운동만 오늘로 당길 수 있어요."})
+    if worked_today(plan.user):
+        raise ValidationError({"detail": "오늘 이미 다른 운동을 시작했어요. 하루에 하나만 할 수 있어요."})
     original = workout_day.scheduled_date
     # 버튼을 두 번 눌러도 한 번만 옮긴다
     moved = WorkoutDay.objects.filter(

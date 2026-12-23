@@ -8,6 +8,7 @@ from django.test import TestCase
 from exercises.models import Exercise
 
 from .models import ExerciseLog, PlannedExercise, PlanWeek, SetLog, WorkoutDay, WorkoutPlan, WorkoutSession
+from .serializers import WorkoutDaySerializer
 
 
 class WorkoutModelTests(TestCase):
@@ -47,6 +48,16 @@ class WorkoutModelTests(TestCase):
     def assertRejectedByDb(self, func):
         with self.assertRaises(IntegrityError), transaction.atomic():
             func()
+
+    def test_estimated_minutes_is_calculated_from_exercises(self):
+        # 준비 5분 + 4세트 × (9회 × 4초 + 휴식 120초) + 이동 2분 = 17.4분. 저장된 60분은 쓰지 않는다
+        self.assertEqual(WorkoutDaySerializer(self.day).data["estimated_minutes"], 15)
+        plank = Exercise.objects.create(external_id="Plank", name_en="Plank", force="static")
+        PlannedExercise.objects.create(
+            workout_day=self.day, exercise=plank, order=2, target_sets=3,
+            target_reps_min=30, target_reps_max=30, rest_seconds=60,
+        )  # 30은 초라서 3세트 × (30초 + 60초) + 2분 = 6.5분이 더해진다
+        self.assertEqual(WorkoutDaySerializer(self.day).data["estimated_minutes"], 25)
 
     def test_new_session_defaults(self):
         self.assertEqual(self.session.status, "IN_PROGRESS")
