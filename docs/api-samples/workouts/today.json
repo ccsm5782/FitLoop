@@ -120,5 +120,6 @@
         "is_added": false
       }
     ]
-  }
+  },
+  "worked_today": false
 }

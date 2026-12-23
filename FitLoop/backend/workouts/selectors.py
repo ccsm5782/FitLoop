@@ -3,7 +3,7 @@
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.apps import apps
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Q
 from django.utils import timezone
 
 from bodymetrics.models import BodyComposition
@@ -253,6 +253,12 @@ def get_today_workout_day(user):
 # ----------------------------------------------------------------------
 # 수행 기록 조회
 # ----------------------------------------------------------------------
+
+
+def worked_today(user):
+    """오늘 시작했거나 마친 운동이 있는지. 운동을 옮겨서 하는 것은 하루에 하나까지다. (김유민)"""
+    today = timezone.localdate()
+    return WorkoutSession.objects.filter(user=user).filter(Q(started_at__date=today) | Q(ended_at__date=today)).exists()
 
 
 def workout_sessions(user):

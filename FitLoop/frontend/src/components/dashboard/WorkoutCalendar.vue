@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { getDashboardCalendar } from '@/api/dashboard'
 import { errorMessage } from '@/utils/labels'
+import { MAX_SHIFT_DAYS, daysBetween } from '@/utils/schedule'
 
 const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일']
 // 범례 순서이기도 하다. moved는 그 달에 있을 때만 범례에 보인다
@@ -92,6 +93,12 @@ const pendingPlan = computed(() => {
   return info.sessions.some((item) => item.workout_day_id === info.workout_day.id) ? null : info.workout_day
 })
 const isToday = computed(() => selected.value === data.value?.today)
+// 아직 할 수 있는 지난 운동(시작해 뒀거나 2일 안)이면 플랜 화면으로 안내한다. 보관된 플랜의 운동은 할 수 없다
+const canDoLate = computed(() => {
+  const { plan, today } = data.value ?? {}
+  if (!plan || !detail.value?.workout_day || selected.value < plan.start_date) return false
+  return detail.value.workout_day.status === 'IN_PROGRESS' || daysBetween(selected.value, today) <= MAX_SHIFT_DAYS
+})
 </script>
 
 <template>
@@ -167,6 +174,7 @@ const isToday = computed(() => selected.value === data.value?.today)
           </p>
           <p v-else class="line">
             <span><strong>{{ detail.workout_day.title }}</strong> 계획을 하지 않았어요.</span>
+            <RouterLink v-if="canDoLate" class="link" to="/plans">플랜 보기</RouterLink>
           </p>
         </template>
         <!-- 기록이 없는 날: 플랜이 없거나 끝났으면 쉬는 날이 아니라 플랜을 만들라고 안내한다 -->

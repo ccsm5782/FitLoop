@@ -1,8 +1,11 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { adjustNextWeek, generatePlan, getCurrentPlan } from '@/api/workouts'
+import { useRouter } from 'vue-router'
+import { adjustNextWeek, generatePlan, getCurrentPlan, startWorkout } from '@/api/workouts'
 import { dateLabel, dayStatus, errorMessage, exerciseName, targetText, todayText } from '@/utils/labels'
+import { MAX_SHIFT_DAYS, addDays } from '@/utils/schedule'
 
+const router = useRouter()
 const plan = ref(null)
 const loading = ref(true)
 const loadFailed = ref(false)
@@ -13,6 +16,9 @@ const currentWeek = ref(1)
 const selectedWeek = ref(1)
 const adjusting = ref(false)
 const adjustError = ref('')
+// 놓친 운동을 시작하는 중인 날과, 시작하지 못한 날의 안내 (김유민)
+const startingId = ref(null)
+const startError = ref({ id: null, text: '' })
 const today = todayText()
 
 const week = computed(() => plan.value?.weeks.find((item) => item.week_number === selectedWeek.value))
@@ -81,6 +87,22 @@ async function adjust() {
     selectedWeek.value = currentWeek.value + 1
   } catch (e) { adjustError.value = errorMessage(e, '다음 주를 조정하지 못했습니다. 잠시 후 다시 시도해 주세요.') }
   finally { adjusting.value = false }
+}
+
+// 놓친 운동을 할 수 있는 가장 가까운 날: 계획한 날부터 2일 안의 쉬는 날. 없으면 null (김유민)
+const plannedDates = computed(() => new Set(allDays.value.map((day) => day.scheduled_date)))
+function makeUpDate(day) {
+  for (let n = 1; n <= MAX_SHIFT_DAYS; n += 1) {
+    const date = addDays(day.scheduled_date, n)
+    if (date >= today && !plannedDates.value.has(date)) return date
+  }
+  return null
+}
+async function startMissed(day) {
+  startingId.value = day.id; startError.value = { id: null, text: '' }
+  try { await router.push(`/workout/sessions/${(await startWorkout(day.id)).data.id}`) }
+  catch (e) { startError.value = { id: day.id, text: errorMessage(e, '운동을 시작하지 못했습니다.') } }
+  finally { startingId.value = null }
 }
 onMounted(load)
 </script>
@@ -224,6 +246,13 @@ onMounted(load)
                   {{ day.status === 'COMPLETED' ? '운동 기록 보기' : '이어서 하기' }}
                 </RouterLink>
               </div>
+              <div v-else-if="tone(day) === 'missed' && makeUpDate(day)" class="day-foot">
+                <p v-if="startError.id === day.id" class="start-error" role="alert">{{ startError.text }}</p>
+                <p v-if="makeUpDate(day) !== today" class="make-up">{{ dateLabel(makeUpDate(day)) }} 쉬는 날에 할 수 있어요.</p>
+                <button v-else class="btn small" type="button" :disabled="startingId !== null" @click="startMissed(day)">
+                  {{ startingId === day.id ? '준비 중...' : '지금 하기' }}
+                </button>
+              </div>
             </div>
           </li>
         </ol>
@@ -366,7 +395,9 @@ h1 { margin-bottom: 20px; }
 .optional { padding: 1px 7px; border: 1px dashed #84adff; border-radius: 999px; color: #175cd3; font-size: 0.75rem; font-weight: 600; }
 .target { display: flex; align-items: center; gap: 6px; flex: none; color: #344054; font-size: 0.92rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .weight { padding: 1px 7px; background: #f2f4f7; border-radius: 6px; color: #344054; font-size: 0.82rem; font-weight: 600; }
-.day-foot { display: flex; justify-content: flex-end; }
+.day-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px; }
+.start-error { margin: 0; color: #b42318; font-size: 0.9rem; }
+.make-up { margin: 0; color: #667085; font-size: 0.9rem; }
 
 .notice {
   display: flex; align-items: flex-start; gap: 8px; margin: 24px 0 0; padding: 12px 14px;
