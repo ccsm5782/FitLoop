@@ -177,9 +177,10 @@ def last_record(user, exercise):
 def ask_ai_target(profile, exercise):
     """체성분과 프로필을 보고 AI가 세트, 횟수, 중량을 정한다. 실패하면 None."""
     context = {**profile_context(profile), "exercise": candidate_lines([exercise])}
-    client = GMSClient(timeout=ADD_TIMEOUT_SECONDS)
-    client.max_attempts = 1
     try:
+        # GMS 키가 없으면 여기서 GMSConfigError가 난다. 이때도 기본값으로 추가할 수 있게 한다
+        client = GMSClient(timeout=ADD_TIMEOUT_SECONDS)
+        client.max_attempts = 1
         data = client.generate_json(messages=build_add_exercise_messages(context), schema=ADD_EXERCISE_RESPONSE_SCHEMA)
     except GMSError as exc:
         logger.warning("추가 운동 AI 추천 실패 %s", type(exc).__name__)

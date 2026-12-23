@@ -6,7 +6,7 @@ from unittest.mock import patch
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
-from ai.exceptions import GMSTimeoutError
+from ai.exceptions import GMSConfigError, GMSTimeoutError
 from attendance.services import planned_dates
 from bodymetrics.models import BodyComposition
 from workouts.models import ExercisePreference, PlannedExercise, PlanWeek, WorkoutDay, WorkoutPlan, WorkoutSession
@@ -236,6 +236,11 @@ class AddExerciseTests(ReplacementTestCase):
             (data["target_sets"], data["target_reps_min"], data["target_reps_max"], data["target_weight"], data["notes"]),
             (3, 10, 12, None, ""),
         )
+
+    def test_missing_gms_key_uses_defaults(self):
+        with patch("replacements.services.GMSClient", side_effect=GMSConfigError("GMS_API_KEY")):
+            data = self.add(self.bench)
+        self.assertEqual((data["target_sets"], data["target_weight"]), (3, None))
 
     def test_bodyweight_exercise_has_no_weight(self):
         pushup = create_exercise("Pushups", equipment="body only")
