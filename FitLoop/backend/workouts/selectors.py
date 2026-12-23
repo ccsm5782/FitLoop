@@ -116,6 +116,26 @@ def is_hold(exercise):
     return exercise.force == "static"
 
 
+# 예상 시간을 계산하는 기준 (김유민)
+WARMUP_SECONDS = 5 * 60
+REP_SECONDS = 4  # 한 번 들고 내리는 시간
+MOVE_SECONDS = 2 * 60  # 다음 운동으로 옮기고 기구를 준비하는 시간
+
+
+def estimate_minutes(workout_day):
+    """계획한 운동으로 계산한 예상 시간(분). 5분 단위로 맞춘다.
+
+    AI가 준 값은 프로필의 1회 운동 시간을 거의 그대로 돌려준 것이라 세트 수와 맞지 않았다.
+    """
+    seconds = WARMUP_SECONDS
+    for planned in workout_day.planned_exercises.all():
+        reps = (planned.target_reps_min + planned.target_reps_max) / 2
+        # 버티는 운동은 target_reps가 초다
+        set_seconds = reps if is_hold(planned.exercise) else reps * REP_SECONDS
+        seconds += planned.target_sets * (set_seconds + planned.rest_seconds) + MOVE_SECONDS
+    return 5 * round(seconds / 60 / 5)
+
+
 def is_risky(exercise, pain_areas):
     """아픈 부위에 부담이 될 수 있어 추천에서 빼는 운동인지."""
     name = exercise.name_en.lower()
