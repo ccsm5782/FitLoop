@@ -41,6 +41,11 @@ async function load() {
   }
 }
 
+// 처음 하는 운동이면 AI가 중량을 정하는 동안 기다린다. 이때 창을 닫으면 바뀐 운동이 화면에 안 보이므로 닫지 못하게 한다
+function close() {
+  if (!saving.value) emit('close')
+}
+
 async function submit() {
   saving.value = true
   error.value = ''
@@ -64,21 +69,21 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="backdrop" @click.self="emit('close')">
+  <div class="backdrop" @click.self="close">
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="replace-title">
       <div class="modal-head">
         <div>
           <h2 id="replace-title">대체 운동 고르기</h2>
           <p class="current">지금 운동 <strong>{{ exerciseName(planned.exercise) }}</strong> · {{ exerciseInfo(planned.exercise) }}</p>
         </div>
-        <button class="close" type="button" aria-label="닫기" @click="emit('close')">
+        <button class="close" type="button" aria-label="닫기" :disabled="saving" @click="close">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg>
         </button>
       </div>
 
       <div class="reasons" role="radiogroup" aria-label="바꾸는 이유">
         <label v-for="(label, value) in REASONS" :key="value" :class="{ on: form.reason === value }">
-          <input v-model="form.reason" type="radio" name="reason" :value="value" />
+          <input v-model="form.reason" type="radio" name="reason" :value="value" :disabled="saving" />
           {{ label }}
         </label>
       </div>
@@ -87,7 +92,8 @@ onMounted(load)
           <span class="areas-label">어디가 아픈가요?</span>
           <button
             v-for="(label, value) in PAIN_AREAS" :key="value" type="button" class="area"
-            :class="{ on: form.pain_area === value }" :aria-pressed="form.pain_area === value" @click="form.pain_area = value"
+            :class="{ on: form.pain_area === value }" :aria-pressed="form.pain_area === value" :disabled="saving"
+            @click="form.pain_area = value"
           >{{ label }}</button>
         </div>
         <p class="pain-note">아픈 부위에 부담이 적은 운동을 골라 드려요. 통증이 계속되거나 심해지면 운동을 멈추고 전문가와 상담하세요.</p>
@@ -99,7 +105,7 @@ onMounted(load)
       <ul v-else class="list">
         <li v-for="item in alternatives" :key="item.exercise.id">
           <label class="option" :class="{ selected: selectedId === item.exercise.id }">
-            <input v-model="selectedId" type="radio" name="alternative" :value="item.exercise.id" />
+            <input v-model="selectedId" type="radio" name="alternative" :value="item.exercise.id" :disabled="saving" />
             <ExerciseImage class="thumb" :src="item.exercise.image_urls[0]" :alt="`${exerciseName(item.exercise)} 자세`" ratio="3 / 2" />
             <span class="option-text">
               <strong>{{ exerciseName(item.exercise) }}</strong>
@@ -111,10 +117,13 @@ onMounted(load)
 
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <div class="modal-foot">
-        <button class="btn" type="button" @click="emit('close')">취소</button>
-        <button class="btn primary" type="button" :disabled="!selectedId || saving" @click="submit">
-          {{ saving ? '바꾸는 중...' : '이 운동으로 바꾸기' }}
-        </button>
+        <p class="foot-note">중량은 지난 기록이나 지금 플랜에 맞춰 바꿔요. 처음 하는 운동이면 AI가 세트와 중량을 정해요.</p>
+        <div class="foot-buttons">
+          <button class="btn" type="button" :disabled="saving" @click="close">취소</button>
+          <button class="btn primary" type="button" :disabled="!selectedId || saving" @click="submit">
+            {{ saving ? '중량 정하는 중...' : '이 운동으로 바꾸기' }}
+          </button>
+        </div>
       </div>
     </section>
   </div>
@@ -136,7 +145,8 @@ onMounted(load)
   flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
   background: #fff; border: 1px solid #e4e7ec; border-radius: 10px; color: #475467; cursor: pointer;
 }
-.close:hover { background: #f9fafb; }
+.close:hover:not(:disabled) { background: #f9fafb; }
+.close:disabled { opacity: 0.5; cursor: default; }
 .close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 
 /* 바꾸는 이유: 회색 틀 안에서 하나 고르기 */
@@ -172,7 +182,9 @@ onMounted(load)
 .option-text span { color: #667085; font-size: 0.88rem; }
 .error { color: #b42318; font-weight: 600; }
 
-.modal-foot { display: flex; justify-content: flex-end; gap: 8px; }
+.modal-foot { display: grid; gap: 10px; }
+.foot-note { color: #667085; font-size: 0.85rem; line-height: 1.5; }
+.foot-buttons { display: flex; justify-content: flex-end; gap: 8px; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; min-width: 88px; height: 44px; padding: 0 18px; box-sizing: border-box;
   background: #fff; border: 1px solid #d0d5dd; border-radius: 10px; color: #344054; font: inherit; font-weight: 600; cursor: pointer;
@@ -187,6 +199,6 @@ onMounted(load)
   .modal { padding: 18px 16px; }
   .reasons { grid-template-columns: 1fr; }
   .option { grid-template-columns: 76px minmax(0, 1fr); gap: 10px; }
-  .modal-foot .btn { flex: 1; }
+  .foot-buttons .btn { flex: 1; padding: 0 8px; }
 }
 </style>
