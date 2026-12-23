@@ -3,6 +3,7 @@
 from datetime import timedelta
 from unittest.mock import patch
 
+from django.db import connection
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
@@ -46,6 +47,26 @@ class ReplacementTestCase(APITestCase):
             workout_day=self.day, exercise=self.squat, order=1, target_sets=3,
             target_reps_min=8, target_reps_max=12, rest_seconds=90,
         )
+        # 처음 하는 운동으로 바꾸거나 추가할 때 부르는 AI를 가짜로 바꾼다
+        patcher = patch("replacements.services.GMSClient")
+        self.generate_json = patcher.start().return_value.generate_json
+        self.generate_json.return_value = {"sets": 3, "reps_min": 8, "reps_max": 12, "weight_kg": 21.3}
+        self.addCleanup(patcher.stop)
+
+    def log(self, exercise, sets, day_offset=-3):
+        """지난 운동 기록 하나를 만든다. sets는 (중량, 횟수, 완료) 목록."""
+        today = timezone.localdate()
+        week = PlanWeek.objects.create(plan=self.day.week.plan, week_number=9)
+        day = WorkoutDay.objects.create(
+            week=week, scheduled_date=today + timedelta(days=day_offset), title="지난 운동", estimated_minutes=60
+        )
+        session = WorkoutSession.objects.create(
+            user=self.user, workout_day=day, started_at=timezone.now() + timedelta(days=day_offset)
+        )
+        log = session.exercise_logs.create(exercise=exercise, satisfaction=4)
+        for number, (weight, reps, completed) in enumerate(sets, start=1):
+            log.sets.create(set_number=number, weight_kg=weight, reps=reps, completed=completed)
+        return session
 
     def ids(self, response):
         self.assertEqual(response.status_code, 200, response.data)
@@ -174,40 +195,129 @@ class ReplaceTests(ReplacementTestCase):
         self.assertEqual(res.status_code, 404)
 
 
+class ReplaceTargetTests(ReplacementTestCase):
+    """바꾼 운동의 중량·세트·횟수는 전 운동의 값을 이어 쓰지 않는다."""
+
+    def setUp(self):
+        super().setUp()
+        PlannedExercise.objects.filter(pk=self.planned.pk).update(target_weight=55, notes="허리를 곧게")
+
+    def plan_elsewhere(self, exercise, weight, days, **extra):
+        day = WorkoutDay.objects.create(
+            week=self.day.week, scheduled_date=self.day.scheduled_date + timedelta(days=days), title="다른 날",
+            estimated_minutes=60,
+        )
+        values = {"target_sets": 5, "target_reps_min": 6, "target_reps_max": 8, "rest_seconds": 90, **extra}
+        return PlannedExercise.objects.create(workout_day=day, exercise=exercise, order=1, target_weight=weight, **values)
+
+    def target(self, response):
+        self.assertEqual(response.status_code, 200, response.data)
+        data = response.data
+        return data["target_sets"], data["target_reps_min"], data["target_reps_max"], data["target_weight"]
+
+    def test_last_record_weight_comes_first(self):
+        self.plan_elsewhere(self.leg_press, 70, days=2)
+        self.log(self.leg_press, [(60, 10, True), (62.5, 8, True), (80, 2, False)])
+        res = self.replace(self.leg_press)
+        # 중량만 바꾸고 그 주의 세트와 횟수는 그대로 둔다
+        self.assertEqual(self.target(res), (3, 8, 12, 62.5))
+        self.assertTrue(res.data["notes"].startswith("지난 기록("))
+        self.generate_json.assert_not_called()
+
+    def test_nearest_day_in_plan_when_no_record(self):
+        self.log(self.leg_press, [(0, 10, True)])  # 중량을 적지 않은 기록은 건너뛴다
+        self.plan_elsewhere(self.leg_press, 75, days=7)
+        self.plan_elsewhere(self.leg_press, 70, days=2)
+        res = self.replace(self.leg_press)
+        self.assertEqual(self.target(res), (3, 8, 12, 70))
+        self.assertTrue(res.data["notes"].startswith("이 플랜의 다른 날("))
+        self.generate_json.assert_not_called()
+
+    def test_other_users_plan_and_record_are_not_used(self):
+        today = self.day.scheduled_date
+        other_plan = WorkoutPlan.objects.create(
+            user=create_user("jisu", "지수"), title="지수 플랜", goal="HEALTH", start_date=today, end_date=today
+        )
+        self.log(self.leg_press, [(200, 10, True)])
+        WorkoutSession.objects.update(user=other_plan.user)
+        self.plan_elsewhere(self.leg_press, 200, days=2)
+        other_week = PlanWeek.objects.create(plan=other_plan, week_number=1)
+        WorkoutDay.objects.exclude(pk=self.day.pk).update(week=other_week)
+        self.assertEqual(self.target(self.replace(self.leg_press))[3], 21.5)  # 남의 200kg이 아니라 AI가 정한 값
+
+    def test_ai_sets_weight_and_sets_for_first_time_exercise(self):
+        PlanWeek.objects.filter(pk=self.day.week_id).update(focus="세트를 줄이고 회복")
+        self.generate_json.return_value = {"sets": 6, "reps_min": 10, "reps_max": 12, "weight_kg": 14.2}
+        res = self.replace(self.goblet, reason="PAIN", pain_area="KNEE")
+        # 세트는 원래 운동(3세트)에서 1세트까지만 다르게 받는다
+        self.assertEqual(self.target(res), (4, 10, 12, 14))
+        self.assertEqual(res.data["notes"], "체성분과 운동 수준을 보고 AI가 정한 시작 중량이에요.")
+        prompt = str(self.generate_json.call_args.kwargs["messages"])
+        for text in ("1주차", "세트를 줄이고 회복", "Barbell Squat|quadriceps|barbell", "3세트 × 8~12회, 55kg", "통증 (무릎)", "Goblet Squat|"):
+            self.assertIn(text, prompt)
+        self.assertNotIn(self.user.username, prompt)
+
+    def test_ai_failure_leaves_weight_blank(self):
+        self.generate_json.side_effect = GMSTimeoutError("timeout")
+        res = self.replace(self.goblet)
+        self.assertEqual(self.target(res), (3, 8, 12, None))
+        self.assertEqual(res.data["notes"], "")
+
+    def test_bodyweight_and_hold_exercises(self):
+        plank = create_exercise("Plank", equipment="body only", force="static", primary_muscles=["abdominals"])
+        self.generate_json.return_value = {"sets": 3, "reps_min": 20, "reps_max": 30, "weight_kg": 10}
+        res = self.replace(plank)
+        self.assertEqual(self.target(res), (3, 20, 30, None))  # AI가 중량을 줘도 비운다
+        self.assertEqual(res.data["notes"], "체성분과 운동 수준을 보고 AI가 정한 세트와 횟수예요.")
+        # 초로 하는 운동에서 횟수로 하는 운동으로 바꾸면 20~30초를 20~30회로 쓰지 않는다
+        self.generate_json.side_effect = GMSTimeoutError("timeout")
+        self.assertEqual(self.target(self.replace(self.goblet)), (3, 10, 12, None))
+
+    def test_back_to_original_restores_plan_target(self):
+        self.plan_elsewhere(self.squat, 57.5, days=7, target_sets=4, notes="허리를 곧게")
+        self.log(self.squat, [(50, 10, True)])
+        self.replace(self.leg_press)
+        res = self.replace(self.squat)
+        self.assertEqual(self.target(res), (4, 6, 8, 57.5))
+        self.assertEqual((res.data["notes"], res.data["replaced_from"]), ("허리를 곧게", None))
+
+    def test_day_finished_while_waiting_for_ai(self):
+        def finish(**kwargs):
+            WorkoutDay.objects.filter(pk=self.day.pk).update(status=WorkoutDay.Status.COMPLETED)
+            return {"sets": 3, "reps_min": 8, "reps_max": 12, "weight_kg": 20}
+
+        self.generate_json.side_effect = finish
+        self.assertEqual(self.replace(self.goblet).status_code, 400)
+        self.planned.refresh_from_db()
+        self.assertEqual((self.planned.exercise, self.planned.target_weight), (self.squat, 55))
+        self.assertFalse(ReplacementHistory.objects.exists())
+
+
 class AddExerciseTests(ReplacementTestCase):
     def setUp(self):
         super().setUp()
         self.url = f"/api/workout-days/{self.day.id}/exercises/"
-        patcher = patch("replacements.services.GMSClient")
-        self.generate_json = patcher.start().return_value.generate_json
-        self.generate_json.return_value = {"sets": 3, "reps_min": 8, "reps_max": 12, "weight_kg": 21.3}
-        self.addCleanup(patcher.stop)
 
     def add(self, exercise, status=201):
         res = self.client.post(self.url, {"exercise_id": exercise.id}, format="json")
         self.assertEqual(res.status_code, status, res.data)
         return res.data
 
-    def log(self, exercise, sets, day_offset=-3):
-        """지난 운동 기록 하나를 만든다. sets는 (중량, 횟수, 완료) 목록."""
-        today = timezone.localdate()
-        week = PlanWeek.objects.create(plan=self.day.week.plan, week_number=9)
-        day = WorkoutDay.objects.create(
-            week=week, scheduled_date=today + timedelta(days=day_offset), title="지난 운동", estimated_minutes=60
-        )
-        session = WorkoutSession.objects.create(
-            user=self.user, workout_day=day, started_at=timezone.now() + timedelta(days=day_offset)
-        )
-        log = session.exercise_logs.create(exercise=exercise, satisfaction=4)
-        for number, (weight, reps, completed) in enumerate(sets, start=1):
-            log.sets.create(set_number=number, weight_kg=weight, reps=reps, completed=completed)
-        return session
-
     def test_ai_recommends_from_body_composition_when_no_record(self):
         BodyComposition.objects.create(
             user=self.user, measured_at=timezone.localdate(), weight_kg="72.1", skeletal_muscle_mass_kg="33.6"
         )
+        # AI는 트랜잭션 밖에서 기다린다. 안에서 기다리면 그동안 다른 사람의 저장이 막힌다
+        depth = len(connection.savepoint_ids)
+        depths = []
+
+        def answer(**kwargs):
+            depths.append(len(connection.savepoint_ids))
+            return self.generate_json.return_value
+
+        self.generate_json.side_effect = answer
         data = self.add(self.bench)
+        self.assertEqual(depths, [depth])
         self.assertEqual((data["order"], data["is_required"], data["is_added"]), (2, False, True))
         # 0.5kg 단위로 맞춘다
         self.assertEqual((data["target_sets"], data["target_reps_min"], data["target_reps_max"]), (3, 8, 12))
@@ -255,8 +365,19 @@ class AddExerciseTests(ReplacementTestCase):
             )
         self.assertIn("10개까지", str(self.add(self.bench, 400)))
         self.day.planned_exercises.filter(order__gt=1).delete()
-        WorkoutDay.objects.filter(pk=self.day.pk).update(status=WorkoutDay.Status.COMPLETED)
+
+        # AI를 기다리는 사이에 운동을 마친 경우
+        def finish(**kwargs):
+            WorkoutDay.objects.filter(pk=self.day.pk).update(status=WorkoutDay.Status.COMPLETED)
+            return self.generate_json.return_value
+
+        self.generate_json.side_effect = finish
         self.assertIn("이미 완료한 운동", str(self.add(self.bench, 400)))
+        self.assertEqual(self.day.planned_exercises.count(), 1)
+        # 처음부터 완료한 날이면 AI를 부르지 않는다
+        self.generate_json.reset_mock()
+        self.assertIn("이미 완료한 운동", str(self.add(self.bench, 400)))
+        self.generate_json.assert_not_called()
 
     def test_other_users_day_is_404(self):
         other = create_user("jisu", "지수")

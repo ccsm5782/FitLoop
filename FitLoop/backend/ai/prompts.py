@@ -110,6 +110,49 @@ def build_add_exercise_messages(context):
     ]
 
 
+# 대체 운동으로 처음 하는 운동을 골랐을 때 쓴다. 응답 형식은 운동 추가와 같다
+REPLACE_EXERCISE_SYSTEM_PROMPT = """너는 FitLoop의 운동 코치다. 사용자가 계획에 있던 운동을 처음 하는 운동으로 바꿨다. 바꾼 운동의 세트, 횟수, 중량을 JSON으로만 정한다.
+
+규칙
+1. 목표·수준·성별·체중과 체성분에 맞추고, 처음 하는 사람도 목표 횟수를 바른 자세로 채울 수 있게 보수적으로 정한다.
+   부위별 근육이 표준이하인 부위의 운동은 더 가볍게 시작한다.
+2. 계획에서 원래 운동의 자리를 대신하므로 세트는 원래 운동과 같거나 1세트만 다르게 하고, 이번 주 목표에 맞춘다.
+3. 원래 운동의 중량은 힘이 어느 정도인지 짐작하는 데만 쓴다. 기구와 동작이 다르면 그대로 쓰지 않는다.
+   통증 때문에 바꿨으면 더 가볍게 시작한다.
+4. weight_kg는 바벨이면 봉을 포함한 전체 무게, 덤벨·케틀벨이면 한 손 무게, 머신·케이블이면 기구에 표시된 무게다.
+   2.5kg 단위로 적고 덤벨·케틀벨은 1kg 단위로 적는다. 맨몸(body only), 밴드(bands), 짐볼(exercise ball) 운동과 hold 운동은 null이다.
+5. 종류가 hold인 운동은 reps_min과 reps_max에 횟수 대신 초를 적는다.
+6. 설명문이나 Markdown 없이 아래 구조의 JSON 객체 하나만 답한다.
+
+{"sets": 3, "reps_min": 10, "reps_max": 12, "weight_kg": 20}"""
+
+REPLACE_EXERCISE_USER_PROMPT = """[프로필]
+- 나이 {age}세, 성별 {gender}, 키 {height_cm}cm, 체중 {weight_kg}kg
+- 체성분: {body}
+- 목표: {goal}
+- 수준: {level}
+
+[계획] {week_number}주차, 이번 주 목표: {focus}
+
+[원래 운동] 이름|주동근|기구|종류
+{original}
+원래 목표: {original_target}
+바꾼 이유: {reason}
+
+[바꾼 운동] 이름|주동근|기구|종류
+{exercise}
+
+바꾼 운동의 세트, 횟수, 중량 JSON을 작성해라."""
+
+
+def build_replace_exercise_messages(context):
+    """대체 운동으로 처음 하는 운동을 골랐을 때 세트·횟수·중량 요청 messages."""
+    return [
+        {"role": "system", "content": REPLACE_EXERCISE_SYSTEM_PROMPT},
+        {"role": "user", "content": REPLACE_EXERCISE_USER_PROMPT.format(**context)},
+    ]
+
+
 # ----------------------------------------------------------------------
 # 다음 주 조정
 # ----------------------------------------------------------------------

@@ -1,24 +1,29 @@
 {
-  "id": 901,
+  "id": 541,
   "order": 1,
   "exercise": {
-    "id": 418,
-    "name_en": "Leg Press",
-    "name_ko": "레그 프레스",
-    "equipment": "machine",
-    "primary_muscles": ["quadriceps"],
-    "image_urls": ["/static/exercises/Leg_Press/0.jpg", "/static/exercises/Leg_Press/1.jpg"]
+    "id": 251,
+    "name_en": "Dumbbell Squat",
+    "name_ko": "덤벨 스쿼트",
+    "equipment": "dumbbell",
+    "primary_muscles": [
+      "quadriceps"
+    ],
+    "image_urls": [
+      "/static/exercises/Dumbbell_Squat/0.jpg",
+      "/static/exercises/Dumbbell_Squat/1.jpg"
+    ]
   },
   "target_sets": 4,
   "target_reps_min": 8,
   "target_reps_max": 10,
-  "target_weight": null,
+  "target_weight": 18.0,
   "rest_seconds": 120,
-  "notes": "무릎이 발끝 방향과 같도록 유지",
+  "notes": "체성분과 운동 수준을 보고 AI가 정한 시작 중량이에요.",
   "is_required": true,
   "is_hold": false,
   "replaced_from": {
-    "exercise_id": 64,
+    "exercise_id": 66,
     "name_en": "Barbell Squat",
     "name_ko": "바벨 스쿼트"
   },
