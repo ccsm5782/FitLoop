@@ -21,5 +21,6 @@
     "exercise_id": 64,
     "name_en": "Barbell Squat",
     "name_ko": "바벨 스쿼트"
-  }
+  },
+  "is_added": false
 }

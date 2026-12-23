@@ -21,7 +21,7 @@
           "week_number": 1,
           "scheduled_date": "2026-12-16",
           "title": "하체 근력",
-          "estimated_minutes": 60,
+          "estimated_minutes": 25,
           "status": "PLANNED",
           "session_id": null,
           "exercises": [
@@ -44,7 +44,8 @@
               "notes": "무릎이 발끝 방향과 같도록 유지",
               "is_required": true,
               "is_hold": false,
-              "replaced_from": null
+              "replaced_from": null,
+              "is_added": false
             },
             {
               "id": 906,
@@ -65,7 +66,8 @@
               "notes": "허리가 처지지 않게",
               "is_required": false,
               "is_hold": true,
-              "replaced_from": null
+              "replaced_from": null,
+              "is_added": false
             }
           ]
         }
@@ -82,7 +84,7 @@
           "week_number": 2,
           "scheduled_date": "2026-12-23",
           "title": "하체 근력",
-          "estimated_minutes": 60,
+          "estimated_minutes": 15,
           "status": "PLANNED",
           "session_id": null,
           "exercises": [
@@ -105,7 +107,8 @@
               "notes": "무릎이 발끝 방향과 같도록 유지",
               "is_required": true,
               "is_hold": false,
-              "replaced_from": null
+              "replaced_from": null,
+              "is_added": false
             }
           ]
         }

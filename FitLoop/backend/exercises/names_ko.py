@@ -1,6 +1,7 @@
 """운동 한글 이름. key는 free-exercise-db의 id(Exercise.external_id).
 
 루틴 생성에서 우선 고르는 workouts.selectors.COMMON_EXERCISES(76개)를 모두 채웠다.
+시연 때 대체 운동 창에 영어 이름이 섞여 나와서, 데모 계정에서 나오는 대체 후보 45개를 더 채웠다.
 여기에 없는 운동은 name_ko가 비어 있고, 화면은 name_en을 보여 준다.
 이름을 고치거나 추가한 뒤에는 `python manage.py apply_names_ko`로 DB에 반영한다.
 """
@@ -88,6 +89,56 @@ NAMES_KO = {
     "Side_Bridge": "사이드 플랭크",
     "Russian_Twist": "러시안 트위스트",
     "Cable_Crunch": "케이블 크런치",
+    # 대체 운동 후보: 데모 계정 두 플랜의 모든 운동을 기구 없음·선호·부위별 통증으로 바꿀 때 나오는 운동
+    # 하체
+    "Pull_Through": "케이블 풀 스루",
+    "Smith_Machine_Stiff-Legged_Deadlift": "스미스 머신 스티프 레그 데드리프트",
+    "Band_Good_Morning": "밴드 굿모닝",
+    "Band_Good_Morning_Pull_Through": "밴드 굿모닝 풀 스루",
+    "Hip_Extension_with_Bands": "밴드 힙 익스텐션",
+    "Prone_Manual_Hamstring": "파트너 햄스트링 컬",
+    "Standing_Leg_Curl": "스탠딩 레그 컬",
+    "Plie_Dumbbell_Squat": "덤벨 플리에 스쿼트",
+    "Knee_Tuck_Jump": "니 턱 점프",
+    "Linear_3-Part_Start_Technique": "스프린트 스타트 연습",
+    "Calf_Press": "머신 카프 프레스",
+    "Calf_Press_On_The_Leg_Press_Machine": "레그 프레스 머신 카프 프레스",
+    "Barbell_Seated_Calf_Raise": "바벨 시티드 카프 레이즈",
+    "Standing_Barbell_Calf_Raise": "바벨 스탠딩 카프 레이즈",
+    "Rocking_Standing_Calf_Raise": "바벨 로킹 카프 레이즈",
+    "Dumbbell_Seated_One-Leg_Calf_Raise": "덤벨 시티드 원레그 카프 레이즈",
+    # 등
+    "V-Bar_Pullup": "V바 풀업",
+    "Close-Grip_Front_Lat_Pulldown": "클로즈 그립 랫 풀다운",
+    "Dumbbell_Incline_Row": "인클라인 덤벨 로우",
+    "Smith_Machine_Bent_Over_Row": "스미스 머신 벤트오버 로우",
+    "Leverage_Iso_Row": "머신 아이소 로우",
+    "Kneeling_High_Pulley_Row": "닐링 케이블 하이 로우",
+    "One-Arm_Long_Bar_Row": "원암 랜드마인 로우",
+    "T-Bar_Row_with_Handle": "핸들 T바 로우",
+    "Straight_Bar_Bench_Mid_Rows": "스트레이트 바 벤치 로우",
+    "Catch_and_Overhead_Throw": "메디신볼 오버헤드 스로",
+    # 팔
+    "Alternate_Hammer_Curl": "얼터네이트 해머 컬",
+    "Alternate_Incline_Dumbbell_Curl": "얼터네이트 인클라인 덤벨 컬",
+    "Cable_Preacher_Curl": "케이블 프리처 컬",
+    "Close-Grip_EZ_Bar_Curl": "클로즈 그립 EZ바 컬",
+    "Close-Grip_EZ-Bar_Curl_with_Band": "밴드 클로즈 그립 EZ바 컬",
+    "Close-Grip_Standing_Barbell_Curl": "클로즈 그립 바벨 컬",
+    "Band_Skull_Crusher": "밴드 스컬 크러셔",
+    "Body_Tricep_Press": "바디웨이트 트라이셉스 프레스",
+    "Palms-Up_Barbell_Wrist_Curl_Over_A_Bench": "바벨 리스트 컬",
+    "Palms-Down_Wrist_Curl_Over_A_Bench": "바벨 리버스 리스트 컬",
+    "Palms-Down_Dumbbell_Wrist_Curl_Over_A_Bench": "덤벨 리버스 리스트 컬",
+    "Cable_Wrist_Curl": "케이블 리스트 컬",
+    "Finger_Curls": "바벨 핑거 컬",
+    # 코어
+    "Alternate_Heel_Touchers": "힐 터치",
+    "Flutter_Kicks": "플러터 킥",
+    "Cable_Reverse_Crunch": "케이블 리버스 크런치",
+    "Cable_Seated_Crunch": "시티드 케이블 크런치",
+    "Bosu_Ball_Cable_Crunch_With_Side_Bends": "보수볼 케이블 사이드 크런치",
+    "Barbell_Side_Bend": "바벨 사이드 벤드",
 }
 
 

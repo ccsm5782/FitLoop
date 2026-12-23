@@ -1,31 +1,49 @@
+from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from rest_framework import serializers
 
-from accounts.serializers import UserSerializer
+from attendance.services import current_streak
 from workouts.models import WorkoutSession
 
 from .models import Comment, CommunityPost
 from .services import build_routine_snapshot, public_snapshot
 
 
+class AuthorSerializer(serializers.ModelSerializer):
+    """다른 사람에게 보이는 작성자. 로그인 아이디(username)는 비밀번호 대입에 쓰일 수 있어 보내지 않는다."""
+
+    class Meta:
+        model = get_user_model()
+        fields = ("id", "nickname")
+        read_only_fields = fields
+
+
 class PostSerializer(serializers.ModelSerializer):
     """목록·상세·작성·수정 응답에 같은 모양을 쓴다."""
 
-    author = UserSerializer(read_only=True)
+    author = AuthorSerializer(read_only=True)
     workout_session_id = serializers.IntegerField(read_only=True, allow_null=True)
     routine_snapshot = serializers.SerializerMethodField()
     like_count = serializers.IntegerField(read_only=True)
     comment_count = serializers.IntegerField(read_only=True)
     is_liked = serializers.BooleanField(read_only=True)
+    author_streak = serializers.SerializerMethodField()
 
     class Meta:
         model = CommunityPost
         fields = (
             "id", "author", "workout_session_id", "title", "content",
             "show_set_details", "routine_snapshot",
-            "like_count", "comment_count", "is_liked",
+            "like_count", "comment_count", "is_liked", "author_streak",
             "created_at", "updated_at",
         )
+
+    def get_author_streak(self, obj):
+        """피드의 "🔥 N회 연속" 배지 (명세서 5절 목업). 한 목록 안에서는 작성자마다 한 번만 계산한다."""
+        cache = self.context.setdefault("author_streaks", {})
+        if obj.author_id not in cache:
+            cache[obj.author_id] = current_streak(obj.author)
+        return cache[obj.author_id]
 
     def get_routine_snapshot(self, obj):
         return public_snapshot(obj.routine_snapshot, obj.show_set_details)
@@ -79,7 +97,7 @@ class PostUpdateSerializer(serializers.ModelSerializer):
 
 
 class CommentSerializer(serializers.ModelSerializer):
-    author = UserSerializer(read_only=True)
+    author = AuthorSerializer(read_only=True)
     post_id = serializers.IntegerField(read_only=True)
     content = serializers.CharField(max_length=500)
 

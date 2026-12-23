@@ -21,6 +21,7 @@
           "primary_muscles": ["quadriceps"],
           "image_urls": ["/static/exercises/Barbell_Squat/0.jpg", "/static/exercises/Barbell_Squat/1.jpg"]
         },
+        "is_hold": false,
         "satisfaction": 5,
         "rpe": 8,
         "pain_occurred": false,
@@ -43,6 +44,7 @@
           "primary_muscles": ["hamstrings"],
           "image_urls": ["/static/exercises/Romanian_Deadlift/0.jpg", "/static/exercises/Romanian_Deadlift/1.jpg"]
         },
+        "is_hold": false,
         "satisfaction": 3,
         "rpe": 7,
         "pain_occurred": false,
@@ -64,6 +66,7 @@
           "primary_muscles": ["quadriceps"],
           "image_urls": ["/static/exercises/Leg_Press/0.jpg", "/static/exercises/Leg_Press/1.jpg"]
         },
+        "is_hold": false,
         "satisfaction": 4,
         "rpe": 9,
         "pain_occurred": true,

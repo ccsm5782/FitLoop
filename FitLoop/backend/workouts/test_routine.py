@@ -1,7 +1,7 @@
 """4주 루틴 생성, 현재 플랜, 오늘의 운동 테스트. GMS는 호출하지 않는다."""
 
 import copy
-from datetime import timedelta
+from datetime import date, timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -9,11 +9,13 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from ai.exceptions import GMSTimeoutError
+from bodymetrics.models import BodyComposition
 from exercises.models import Exercise
 from profiles.models import UserProfile
 
-from .models import WorkoutDay, WorkoutPlan
+from .models import ExercisePreference, WorkoutDay, WorkoutPlan
 from .selectors import normalize_pain_areas, select_candidates
+from .services import day_offsets_by_week
 
 GENERATE_URL = "/api/plans/generate/"
 CURRENT_URL = "/api/plans/current/"
@@ -98,6 +100,74 @@ class PlanGenerateTests(RoutineTestCase):
         self.assertEqual([e["is_required"] for e in first_day["exercises"]], [True, True, True, False])
         self.assertEqual(res.data["weeks"][3]["days"][2]["scheduled_date"], (today + timedelta(days=25)).isoformat())
 
+    def test_plan_days_follow_preferred_weekdays(self):
+        create_profile(self.user, preferred_weekdays=[0, 2, 4])  # 월, 수, 금
+        today = timezone.localdate()
+        week_one = day_offsets_by_week(3, [0, 2, 4], today)[1]
+        self.generate_json.return_value = make_routine([e.id for e in self.exercises], week_one)
+        res = self.client.post(GENERATE_URL)
+        self.assertEqual(res.status_code, 201, res.data)
+        dates = list(WorkoutDay.objects.values_list("scheduled_date", flat=True))
+        self.assertEqual(len(dates), 12)
+        self.assertEqual({day.weekday() for day in dates}, {0, 2, 4})
+        self.assertIn(str(week_one), str(self.generate_json.call_args.kwargs["messages"]))
+
+    def test_day_offsets_by_week(self):
+        thursday = date(2026, 12, 24)
+        self.assertEqual(day_offsets_by_week(3)[1], [0, 2, 4])
+        mon_wed_fri = day_offsets_by_week(3, [0, 2, 4], thursday)
+        self.assertEqual((mon_wed_fri[1], mon_wed_fri[2]), ([1, 4, 6], [8, 11, 13]))
+        self.assertEqual(day_offsets_by_week(3, [0, 2], thursday)[1], [0, 2, 4])  # 수가 안 맞으면 고르게 나눈다
+
+    def test_ai_weight_is_saved_in_half_kg_steps(self):
+        create_profile(self.user)
+        Exercise.objects.filter(pk=self.exercises[1].pk).update(equipment="body only")
+        Exercise.objects.filter(pk=self.exercises[2].pk).update(force="static")  # 버티는 운동
+        for week in self.routine["weeks"]:
+            for day in week["days"]:
+                for item, weight in zip(day["exercises"], (52.3, 10, 15)):
+                    item["weight_kg"] = weight
+        res = self.client.post(GENERATE_URL)
+        self.assertEqual(res.status_code, 201, res.data)
+        first = res.data["weeks"][0]["days"][0]["exercises"]
+        # 맨몸·버티는 운동과 중량을 주지 않은 운동은 비워 둔다
+        self.assertEqual([item["target_weight"] for item in first], [52.5, None, None, None])
+
+    def test_prompt_has_the_latest_body_composition(self):
+        create_profile(self.user)
+        BodyComposition.objects.create(user=self.user, measured_at=date(2026, 12, 1), weight_kg=75)
+        BodyComposition.objects.create(
+            user=self.user, measured_at=date(2026, 12, 20), weight_kg="72.1", skeletal_muscle_mass_kg="33.6",
+            body_fat_percentage="18.0",
+            segmental_muscle={"trunk": {"kg": 25.3, "level": "OVER"}, "left_leg": {"kg": None, "level": "UNDER"}},
+        )
+        self.client.post(GENERATE_URL)
+        prompt = str(self.generate_json.call_args.kwargs["messages"])
+        self.assertIn(
+            "체성분: 2026-12-20 측정, 체중 72.1kg, 골격근량 33.6kg, 체지방률 18.0%, 부위별 근육 몸통 표준이상, 왼다리 표준이하",
+            prompt,
+        )
+        self.assertIn("weight_kg", prompt)
+
+    def test_prompt_without_body_composition(self):
+        create_profile(self.user)
+        self.client.post(GENERATE_URL)
+        self.assertIn("체성분: 기록 없음 (키와 체중으로 판단)", str(self.generate_json.call_args.kwargs["messages"]))
+
+    def test_new_routine_skips_exercises_rated_under_1_five_times(self):
+        create_profile(self.user)
+        disliked, few_ratings, one_point = self.exercises[:3]
+        for exercise, avg, count in ((disliked, 0.8, 5), (few_ratings, 0, 4), (one_point, 1, 10)):
+            ExercisePreference.objects.create(user=self.user, exercise=exercise, rating_avg=avg, rating_count=count)
+        self.generate_json.return_value = make_routine([e.id for e in self.exercises[1:]])
+        res = self.client.post(GENERATE_URL)
+        self.assertEqual(res.status_code, 201, res.data)
+        candidates = self.generate_json.call_args.kwargs["messages"][1]["content"]
+        # 5번 이상 평가했고 평균 1점 미만인 운동만 빠진다
+        self.assertNotIn(f"{disliked.id}|{disliked.name_en}|", candidates)
+        for kept in (few_ratings, one_point, self.exercises[3]):
+            self.assertIn(f"{kept.id}|{kept.name_en}|", candidates)
+
     def test_profile_and_exercises_are_required(self):
         res = self.client.post(GENERATE_URL)
         self.assertEqual(res.status_code, 400)
@@ -167,7 +237,7 @@ class PlanReadTests(RoutineTestCase):
 
     def test_no_plan(self):
         self.assertEqual(self.client.get(CURRENT_URL).status_code, 404)
-        self.assertEqual(self.client.get(TODAY_URL).data, {"workout_day": None})
+        self.assertIsNone(self.client.get(TODAY_URL).data["workout_day"])
 
     def test_today_and_rest_day(self):
         create_profile(self.user)
@@ -177,14 +247,14 @@ class PlanReadTests(RoutineTestCase):
         self.assertEqual(day["exercises"][0]["exercise"]["image_urls"][0], "/static/exercises/Lift_0/0.jpg")
         self.assertIsNone(day["session_id"])
         WorkoutDay.objects.filter(pk=day["id"]).delete()
-        self.assertEqual(self.client.get(TODAY_URL).data, {"workout_day": None})
+        self.assertIsNone(self.client.get(TODAY_URL).data["workout_day"])
 
     def test_other_users_plan_is_hidden(self):
         create_profile(self.user)
         self.client.post(GENERATE_URL)
         self.client.force_authenticate(create_user("other", "다른사람"))
         self.assertEqual(self.client.get(CURRENT_URL).status_code, 404)
-        self.assertEqual(self.client.get(TODAY_URL).data, {"workout_day": None})
+        self.assertIsNone(self.client.get(TODAY_URL).data["workout_day"])
 
     def test_plan_query_count_does_not_grow_with_days(self):
         create_profile(self.user)

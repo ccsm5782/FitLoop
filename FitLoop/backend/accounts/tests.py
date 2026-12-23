@@ -49,11 +49,18 @@ class SignupTests(APITestCase):
         )
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
 
-    def test_duplicate_nickname_rejected(self):
+    def test_duplicate_username_and_nickname_messages(self):
         self.client.post(SIGNUP_URL, signup_payload(), format="json")
-        res = self.client.post(SIGNUP_URL, signup_payload(username="other"), format="json")
+        res = self.client.post(SIGNUP_URL, signup_payload(), format="json")
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("nickname", res.data)
+        self.assertEqual(
+            res.data, {"username": ["이미 쓰고 있는 아이디예요."], "nickname": ["이미 쓰고 있는 닉네임이에요."]}
+        )
+
+    def test_username_with_space_rejected(self):
+        res = self.client.post(SIGNUP_URL, signup_payload(username="min su"), format="json")
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("username", res.data)
 
     def test_signup_ignores_stale_token(self):
         self.client.credentials(HTTP_AUTHORIZATION="Bearer expired.or.invalid")

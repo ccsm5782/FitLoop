@@ -17,6 +17,12 @@
         "null"
       ]
     },
+    "height_cm": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
     "weight_kg": {
       "type": [
         "number",
@@ -44,6 +50,132 @@
     "bmi": {
       "type": [
         "number",
+        "null"
+      ]
+    },
+    "inbody_score": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "segmental_muscle": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "trunk": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "kg": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "level": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "left_arm": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "kg": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "level": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "right_arm": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "kg": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "level": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "left_leg": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "kg": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "level": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "right_leg": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "kg": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "level": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "segmental_kg_printed": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "segmental_level_printed": {
+      "type": [
+        "boolean",
         "null"
       ]
     },

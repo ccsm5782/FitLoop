@@ -66,6 +66,8 @@ class AdjustRuleTests(AdjustTestCase):
             (100, 9, "REDUCE"), (59, 5, "REDUCE"), (60, 7, "KEEP"), (100, None, "KEEP"),
         ]:
             self.assertEqual(decide_intensity(completion_rate, rpe), expected, (completion_rate, rpe))
+        self.assertEqual(decide_intensity(100, 5, had_pain=True), "KEEP")
+        self.assertEqual(decide_intensity(100, 9, had_pain=True), "REDUCE")
 
     def test_sets_range(self):
         self.assertEqual(sets_range(40, "REDUCE"), (24, 39))
@@ -81,10 +83,30 @@ class AdjustRuleTests(AdjustTestCase):
         self.assertEqual({item["target_weight"] for item in first}, {20.0})
         self.assertIn("완료율은 100%, 평균 RPE는 7.0", week["adjustment_reason"])
 
+    def test_unrecorded_exercise_keeps_the_planned_weight(self):
+        # 처음 루틴에서 AI가 정한 중량은 이번 주에 무게를 기록하지 않았으면 다음 주에도 이어 쓴다
+        PlannedExercise.objects.filter(workout_day__week__plan_id=self.plan_id).update(target_weight=30)
+        self.finish_today(weight=0)
+        first = self.adjusted()["days"][0]["exercises"]
+        self.assertEqual({item["target_weight"] for item in first}, {30.0})
+
+    def test_recorded_weight_wins_over_the_planned_weight(self):
+        PlannedExercise.objects.filter(workout_day__week__plan_id=self.plan_id).update(target_weight=30)
+        self.finish_today(weight=20)
+        first = self.adjusted()["days"][0]["exercises"]
+        self.assertEqual({item["target_weight"] for item in first}, {20.0})
+
     def test_easy_week_increases_weight(self):
         self.finish_today(rpe=5, weight=40)
         item = self.adjusted()["days"][0]["exercises"][0]
         self.assertEqual((item["target_weight"], item["target_sets"], item["target_reps_max"]), (41.0, 3, 12))
+
+    def test_easy_week_with_pain_keeps_weight(self):
+        self.finish_today(rpe=5, pain_occurred=True, pain_area="KNEE")
+        week = self.adjusted()
+        self.assertIn("비슷한 강도를 유지", week["adjustment_reason"])
+        weights = {item["target_weight"] for day in week["days"] for item in day["exercises"] if item["target_weight"]}
+        self.assertEqual({float(weight) for weight in weights}, {20.0})
 
     def test_easy_week_without_weight_increases_reps(self):
         self.finish_today(rpe=4, weight=0)
@@ -95,6 +117,21 @@ class AdjustRuleTests(AdjustTestCase):
         self.finish_today(rpe=9)
         week = self.adjusted()
         self.assertEqual({item["target_sets"] for day in week["days"] for item in day["exercises"]}, {2})
+
+    def test_recovery_week_explains_fewer_sets(self):
+        # 오늘을 3주차 첫날로 옮긴다
+        WorkoutPlan.objects.update(start_date=timezone.localdate() - timedelta(days=14))
+        for day in WorkoutDay.objects.all():
+            WorkoutDay.objects.filter(pk=day.pk).update(scheduled_date=day.scheduled_date - timedelta(days=14))
+        self.finish_today()
+        text = "4주차는 세트를 줄여 회복하는 주라서"
+        for sets, expected in [(3, False), (2, True)]:
+            with self.subTest(sets=sets):
+                last = WorkoutPlan.objects.get().weeks.filter(week_number=4)
+                last.update(adjustment_reason="")
+                PlannedExercise.objects.filter(workout_day__week__in=last).update(target_sets=sets)
+                self.adjusted()
+                self.assertEqual(text in last.get().adjustment_reason, expected)
 
     def test_missed_days_lower_the_completion_rate(self):
         self.finish_today()

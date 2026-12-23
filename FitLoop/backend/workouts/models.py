@@ -112,6 +112,8 @@ class PlannedExercise(models.Model):
     replaced_from = models.ForeignKey(
         Exercise, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
     )
+    # 사용자가 운동 화면에서 직접 추가한 운동. 기록하기 전이면 뺄 수 있다 (replacements/services.py)
+    is_added = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["order"]

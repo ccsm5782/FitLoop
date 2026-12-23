@@ -1,0 +1,125 @@
+{
+  "workout_day": {
+    "id": 57,
+    "plan_id": 3,
+    "week_number": 1,
+    "scheduled_date": "2026-12-16",
+    "title": "하체 근력",
+    "estimated_minutes": 50,
+    "status": "PLANNED",
+    "session_id": null,
+    "exercises": [
+      {
+        "id": 901,
+        "order": 1,
+        "exercise": {
+          "id": 64,
+          "name_en": "Barbell Squat",
+          "name_ko": "바벨 스쿼트",
+          "equipment": "barbell",
+          "primary_muscles": ["quadriceps"],
+          "image_urls": ["/static/exercises/Barbell_Squat/0.jpg", "/static/exercises/Barbell_Squat/1.jpg"]
+        },
+        "target_sets": 4,
+        "target_reps_min": 8,
+        "target_reps_max": 10,
+        "target_weight": 60.0,
+        "rest_seconds": 120,
+        "notes": "무릎이 발끝 방향과 같도록 유지",
+        "is_required": true,
+        "is_hold": false,
+        "replaced_from": null,
+        "is_added": false
+      },
+      {
+        "id": 902,
+        "order": 2,
+        "exercise": {
+          "id": 610,
+          "name_en": "Romanian Deadlift",
+          "name_ko": "루마니안 데드리프트",
+          "equipment": "barbell",
+          "primary_muscles": ["hamstrings"],
+          "image_urls": ["/static/exercises/Romanian_Deadlift/0.jpg", "/static/exercises/Romanian_Deadlift/1.jpg"]
+        },
+        "target_sets": 3,
+        "target_reps_min": 8,
+        "target_reps_max": 10,
+        "target_weight": 50.0,
+        "rest_seconds": 90,
+        "notes": "",
+        "is_required": true,
+        "is_hold": false,
+        "replaced_from": null,
+        "is_added": false
+      },
+      {
+        "id": 903,
+        "order": 3,
+        "exercise": {
+          "id": 418,
+          "name_en": "Leg Press",
+          "name_ko": "레그 프레스",
+          "equipment": "machine",
+          "primary_muscles": ["quadriceps"],
+          "image_urls": ["/static/exercises/Leg_Press/0.jpg", "/static/exercises/Leg_Press/1.jpg"]
+        },
+        "target_sets": 3,
+        "target_reps_min": 10,
+        "target_reps_max": 12,
+        "target_weight": 100.0,
+        "rest_seconds": 90,
+        "notes": "",
+        "is_required": true,
+        "is_hold": false,
+        "replaced_from": null,
+        "is_added": false
+      },
+      {
+        "id": 904,
+        "order": 4,
+        "exercise": {
+          "id": 454,
+          "name_en": "Lying Leg Curls",
+          "name_ko": "라잉 레그 컬",
+          "equipment": "machine",
+          "primary_muscles": ["hamstrings"],
+          "image_urls": ["/static/exercises/Lying_Leg_Curls/0.jpg", "/static/exercises/Lying_Leg_Curls/1.jpg"]
+        },
+        "target_sets": 3,
+        "target_reps_min": 12,
+        "target_reps_max": 15,
+        "target_weight": null,
+        "rest_seconds": 60,
+        "notes": "",
+        "is_required": false,
+        "is_hold": false,
+        "replaced_from": null,
+        "is_added": false
+      },
+      {
+        "id": 905,
+        "order": 5,
+        "exercise": {
+          "id": 634,
+          "name_en": "Seated Calf Raise",
+          "name_ko": "시티드 카프 레이즈",
+          "equipment": "machine",
+          "primary_muscles": ["calves"],
+          "image_urls": ["/static/exercises/Seated_Calf_Raise/0.jpg", "/static/exercises/Seated_Calf_Raise/1.jpg"]
+        },
+        "target_sets": 3,
+        "target_reps_min": 15,
+        "target_reps_max": 20,
+        "target_weight": null,
+        "rest_seconds": 45,
+        "notes": "",
+        "is_required": false,
+        "is_hold": false,
+        "replaced_from": null,
+        "is_added": false
+      }
+    ]
+  },
+  "moved_from": "2026-12-17"
+}

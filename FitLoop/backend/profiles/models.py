@@ -18,7 +18,7 @@ class UserProfile(models.Model):
     class Level(models.TextChoices):
         BEGINNER = "BEGINNER", "초급"
         INTERMEDIATE = "INTERMEDIATE", "중급"
-        ADVANCED = "ADVANCED", "숙련"
+        ADVANCED = "ADVANCED", "고급"
 
     class Location(models.TextChoices):
         GYM = "GYM", "헬스장"
@@ -33,6 +33,8 @@ class UserProfile(models.Model):
     goal = models.CharField(max_length=20, choices=Goal.choices)
     level = models.CharField(max_length=20, choices=Level.choices)
     days_per_week = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(7)])
+    # 운동하고 싶은 요일(0=월 ~ 6=일). 비어 있으면 플랜 시작일부터 쉬는 날이 고르게 들어가게 나눈다
+    preferred_weekdays = models.JSONField(default=list, blank=True)
     minutes_per_session = models.PositiveSmallIntegerField(validators=[MinValueValidator(20), MaxValueValidator(180)])
     location = models.CharField(max_length=10, choices=Location.choices)
     focus_muscles = models.JSONField(default=list, blank=True)

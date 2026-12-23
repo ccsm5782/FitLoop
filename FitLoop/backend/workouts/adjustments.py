@@ -20,8 +20,8 @@ from ai.schemas import ADJUST_RESPONSE_SCHEMA
 from profiles.models import UserProfile
 
 from .models import ExerciseLog, ExercisePreference, PlannedExercise, PlanWeek, WorkoutDay, WorkoutSession
-from .selectors import is_risky, normalize_pain_areas, select_candidates
-from .services import build_planned_exercises, candidate_lines, find_week_errors, request_valid_json
+from .selectors import disliked_exercise_ids, is_risky, normalize_pain_areas, select_candidates
+from .services import WEEKS, build_planned_exercises, candidate_lines, find_week_errors, request_valid_json
 
 logger = logging.getLogger(__name__)
 
@@ -54,12 +54,9 @@ def adjust_next_week(user, plan):
     if summary is None:
         raise ValidationError({"detail": "이번 주에 완료한 운동이 없습니다. 운동을 완료한 뒤 조정해 주세요."})
 
-    intensity = decide_intensity(summary["completion_rate"], summary["average_rpe"])
-    exclude_ids = {log.exercise_id for log in summary["pain_logs"]} | set(
-        # 평균 0점대는 매우 불만족이라 다음 주에서 뺀다
-        ExercisePreference.objects.filter(user=user, rating_count__gt=0, rating_avg__lt=1)
-        .values_list("exercise_id", flat=True)
-    )
+    intensity = decide_intensity(summary["completion_rate"], summary["average_rpe"], bool(summary["pain_areas"]))
+    # 평균 0점대는 매우 불만족이라 한 번만 평가했어도 다음 주에서 뺀다
+    exclude_ids = {log.exercise_id for log in summary["pain_logs"]} | disliked_exercise_ids(user)
     candidates = select_candidates(profile, summary["pain_areas"], exclude_ids)
     pain_areas = normalize_pain_areas([*profile.pain_areas, *summary["pain_areas"]])
     allowed = {exercise.id: exercise for exercise in candidates}
@@ -72,14 +69,15 @@ def adjust_next_week(user, plan):
         raise ValidationError({"detail": "조건에 맞는 운동이 없습니다. 운동 데이터를 먼저 가져왔는지 확인해 주세요."})
 
     weights = next_weights(summary["logs"], intensity)
-    reason = describe_result(summary, intensity)
+    ai_reason = ""
     try:
         result = request_adjustment(user, plan, next_week, summary, intensity, allowed)
-        week, reason = result["week"], f"{reason} {result['adjustment_reason'].strip()[:200]}".strip()
+        week, ai_reason = result["week"], result["adjustment_reason"].strip()[:200]
     except GMSError as exc:
         logger.warning("다음 주 조정 AI 실패, 규칙으로 조정 %s", type(exc).__name__)
         week = adjust_by_rules(plan, next_week, allowed, intensity, weights)
-    save_adjusted_week(plan, next_week, week, weights, reason)
+    reasons = [describe_result(summary, intensity), describe_recovery(this_week, next_week, week), ai_reason]
+    save_adjusted_week(plan, next_week, week, weights, " ".join(text for text in reasons if text))
 
 
 # ----------------------------------------------------------------------
@@ -125,11 +123,11 @@ def summarize_week(user, week, today):
     }
 
 
-def decide_intensity(completion_rate, average_rpe):
-    """명세서 13절의 주간 강도 표."""
+def decide_intensity(completion_rate, average_rpe, had_pain=False):
+    """명세서 13절의 주간 강도 표. 통증이 있던 주에는 운동이 쉬웠어도 강도를 올리지 않는다."""
     if completion_rate < 60 or (average_rpe is not None and average_rpe >= 9):
         return "REDUCE"
-    if completion_rate >= 80 and average_rpe is not None and average_rpe <= 5:
+    if not had_pain and completion_rate >= 80 and average_rpe is not None and average_rpe <= 5:
         return "INCREASE"
     return "KEEP"
 
@@ -161,6 +159,19 @@ def describe_result(summary, intensity):
     return text
 
 
+def describe_recovery(this_week, next_week, adjusted):
+    """마지막 주는 처음부터 세트를 줄인 회복 주다. 강도를 유지해도 세트가 적어지는 이유를 알려 준다."""
+    this_sets = planned_sets(this_week)
+    new_sets = sum(item["sets"] for day in adjusted["days"] for item in day["exercises"])
+    if next_week.week_number != WEEKS or planned_sets(next_week) >= this_sets or new_sets >= this_sets:
+        return ""
+    return f"{WEEKS}주차는 세트를 줄여 회복하는 주라서 이번 주보다 세트가 적습니다."
+
+
+def planned_sets(week):
+    return sum(planned.target_sets for day in week.days.all() for planned in day.planned_exercises.all())
+
+
 # ----------------------------------------------------------------------
 # AI 조정
 # ----------------------------------------------------------------------
@@ -168,7 +179,7 @@ def describe_result(summary, intensity):
 
 def request_adjustment(user, plan, week, summary, intensity, allowed):
     offsets = [(day.scheduled_date - plan.start_date).days for day in week.days.all()]
-    base_sets = sum(planned.target_sets for day in week.days.all() for planned in day.planned_exercises.all())
+    base_sets = planned_sets(week)
     min_sets, max_sets = sets_range(base_sets, intensity)
     context = {
         "summary": json.dumps(
@@ -314,6 +325,12 @@ def save_adjusted_week(plan, week, data, weights, reason):
     if not updated:
         raise ValidationError({"detail": "다음 주는 이미 조정했습니다."})
     days = {day.scheduled_date: day for day in week.days.all()}
+    # 이번 주에 하지 않은 운동은 원래 계획의 중량(처음 루틴에서 AI가 체성분을 보고 정한 값)을 이어 쓴다
+    previous = {
+        planned.exercise_id: planned.target_weight
+        for planned in PlannedExercise.objects.filter(workout_day__week=week, target_weight__isnull=False)
+    }
+    weights = {**previous, **weights}
     PlannedExercise.objects.filter(workout_day__week=week).delete()
     planned = []
     for day_data in data["days"]:

@@ -36,6 +36,15 @@ class SessionTestCase(APITestCase):
             target_reps_min=8, target_reps_max=12, rest_seconds=90,
         )
 
+    def move(self, day, days_ago):
+        day.scheduled_date = timezone.localdate() - timedelta(days=days_ago)
+        day.save(update_fields=["scheduled_date"])
+        return day
+
+    def move_to_yesterday(self, day):
+        """미래 날짜의 운동은 시작할 수 없으므로, 다른 날 운동이 필요한 테스트는 어제로 옮겨 둔다."""
+        return self.move(day, 1)
+
     def start(self, day=None):
         return self.client.post(f"/api/workout-days/{(day or self.day).id}/start/")
 
@@ -67,6 +76,36 @@ class SessionStartTests(SessionTestCase):
     def test_cannot_start_archived_plan(self):
         WorkoutPlan.objects.update(status="ARCHIVED")
         self.assertEqual(self.start().status_code, 400)
+
+    def test_future_day_cannot_start(self):
+        """Y-10: 오늘보다 뒤인 날은 시작할 수 없다."""
+        res = self.start(self.next_day)
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("아직 운동할 날이 아닙니다", res.data["detail"])
+        self.assertFalse(WorkoutSession.objects.exists())
+
+    def test_missed_day_can_start_within_two_days(self):
+        for days_ago, status in ((3, 400), (2, 201)):  # 오늘은 쉬는 날이고 다음 운동은 내일
+            self.move(self.day, days_ago)
+            res = self.start()
+            self.assertEqual(res.status_code, status, days_ago)
+        self.move(self.day, 10)  # 시작해 둔 운동은 2일이 지나도 이어서 한다
+        self.assertEqual(self.start().status_code, 200)
+
+    def test_missed_day_cannot_start_on_a_workout_day(self):
+        res = self.start(self.move_to_yesterday(self.next_day))  # 오늘 할 운동(self.day)이 있다
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("오늘 할 운동이 있습니다", res.data["detail"])
+
+    def test_only_one_missed_day_per_day(self):
+        self.move(self.day, 2)
+        self.move(self.next_day, 1)
+        self.assertFalse(self.client.get("/api/workouts/today/").data["worked_today"])
+        self.assertEqual(self.start().status_code, 201)
+        self.assertTrue(self.client.get("/api/workouts/today/").data["worked_today"])
+        res = self.start(self.next_day)
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("오늘 이미 다른 운동을 시작했습니다", res.data["detail"])
 
     def test_other_user_gets_404(self):
         session_id = self.start().data["id"]
@@ -129,7 +168,8 @@ class ExerciseLogTests(SessionTestCase):
     def test_preference_accumulates_over_sessions(self):
         self.log(self.session_id, satisfaction=5)
         self.complete(self.session_id)
-        planned = self.plan_exercise(self.next_day, self.squat, 1)
+        self.move(self.day, 2)  # 이틀 전에 한 운동으로 두고 다음 운동을 오늘 한다
+        planned = self.plan_exercise(self.move(self.next_day, 0), self.squat, 1)
         self.log(self.start(self.next_day).data["id"], planned_exercise_id=planned.id, satisfaction=2)
         preference = ExercisePreference.objects.get(user=self.user, exercise=self.squat)
         self.assertEqual((preference.rating_avg, preference.rating_count, preference.last_rating), (3.5, 2, 2))
@@ -188,3 +228,18 @@ class SessionCompleteTests(SessionTestCase):
         with patch("workouts.selectors.posted_session_ids", return_value={self.session_id}):
             self.assertEqual(self.client.get(COMPLETED_URL + "?unposted=true").data, [])
             self.assertTrue(self.client.get(COMPLETED_URL).data[0]["is_posted"])
+
+    def test_review_link_disappears_after_posting(self):
+        self.log(self.session_id)
+        self.complete(self.session_id)
+        url = f"/api/sessions/{self.session_id}/"
+        self.assertFalse(self.client.get(url).data["is_posted"])
+        post = {"workout_session": self.session_id, "title": "후기", "content": "완료"}
+        self.assertEqual(self.client.post("/api/community/posts/", post, format="json").status_code, 201)
+        self.assertTrue(self.client.get(url).data["is_posted"])
+
+    def test_hold_exercise_is_marked_in_logs(self):
+        self.assertFalse(self.log(self.session_id).data["is_hold"])
+        self.squat.force = "static"
+        self.squat.save()
+        self.assertTrue(self.log(self.session_id).data["is_hold"])

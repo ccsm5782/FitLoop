@@ -1,6 +1,6 @@
 """발표와 화면 확인에 쓰는 데모 데이터를 만든다. AI는 호출하지 않는다.
 
-데모 사용자 2명에게 프로필, 3주차에 들어선 4주 플랜, 지난 2주의 운동 기록, 체성분 기록을 넣는다.
+데모 사용자 2명에게 프로필, 3주차에 들어선 4주 플랜, 지난 2주의 운동·출석 기록, 체성분 기록을 넣는다.
 오늘은 항상 운동하는 날이 되도록 날짜를 실행한 날 기준으로 잡는다.
 """
 
@@ -13,6 +13,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from attendance.models import Attendance
 from bodymetrics.models import BodyComposition
 from exercises.models import Exercise
 from profiles.models import UserProfile
@@ -41,6 +42,14 @@ DAYS = (
 )
 WEEK_FOCUS = ("기본 동작 적응", "볼륨 조금 늘리기", "중량 올리기", "세트를 줄이고 회복")
 WEEKLY_INCREASE_KG = 2.5
+U, N, O = "UNDER", "NORMAL", "OVER"  # 부위별 근육 등급: 표준이하, 표준, 표준이상
+
+
+def segments(*items):
+    """(kg, 등급) 다섯 개를 몸통, 왼팔, 오른팔, 왼다리, 오른다리 순서로 받는다."""
+    keys = ("trunk", "left_arm", "right_arm", "left_leg", "right_leg")
+    return {key: {"kg": kg, "level": level} for key, (kg, level) in zip(keys, items)}
+
 
 USERS = (
     {
@@ -51,10 +60,12 @@ USERS = (
             "pain_note": "계단을 내려갈 때 무릎이 가끔 시큰함",
         },
         "scale": 1, "missed": {4},  # 2주차 둘째 날은 쉬어서 완료율이 100%가 되지 않게 한다
-        # (며칠 전, 체중, 골격근량, 체지방량, 체지방률, BMI)
+        # (며칠 전, 체중, 골격근량, 체지방량, 체지방률, BMI, 인바디 점수, 부위별 근육)
         "body": [
-            (56, 74.8, 31.9, 16.8, 22.5, 24.4), (42, 74.1, 32.3, 15.7, 21.2, 24.2),
-            (28, 73.4, 32.8, 14.6, 19.9, 24.0), (14, 72.6, 33.2, 13.7, 18.9, 23.7),
+            (56, 74.8, 31.9, 16.8, 22.5, 24.4, 71, segments((23.9, N), (3.0, U), (3.1, U), (8.8, N), (8.9, N))),
+            (42, 74.1, 32.3, 15.7, 21.2, 24.2, 73, segments((24.2, N), (3.1, U), (3.2, N), (8.9, N), (9.0, N))),
+            (28, 73.4, 32.8, 14.6, 19.9, 24.0, 75, segments((24.6, N), (3.3, N), (3.4, N), (9.1, N), (9.2, N))),
+            (14, 72.6, 33.2, 13.7, 18.9, 23.7, 77, segments((25.0, O), (3.4, N), (3.5, N), (9.2, N), (9.3, N))),
         ],
     },
     {
@@ -64,7 +75,10 @@ USERS = (
             "level": "BEGINNER", "focus_muscles": ["glutes"], "pain_areas": [], "pain_note": "",
         },
         "scale": 0.5, "missed": set(),
-        "body": [(30, 58.3, 21.0, 16.9, 29.0, 21.9), (9, 57.4, 21.4, 15.8, 27.5, 21.6)],
+        "body": [
+            (30, 58.3, 21.0, 16.9, 29.0, 21.9, 68, segments((18.6, N), (1.9, U), (2.0, U), (6.8, N), (6.9, N))),
+            (9, 57.4, 21.4, 15.8, 27.5, 21.6, 70, segments((18.9, N), (2.0, U), (2.1, N), (7.0, N), (7.1, N))),
+        ],
     },
 )
 
@@ -99,7 +113,7 @@ class Command(BaseCommand):
         for data in USERS:
             user = self.create_user(data, options["password"])
             sessions = self.create_history(user, data, exercises)
-            self.stdout.write(f"{user.username}: 완료한 운동 {sessions}회, 체성분 {len(data['body'])}건")
+            self.stdout.write(f"{user.username}: 완료한 운동과 출석 {sessions}회, 체성분 {len(data['body'])}건")
         self.stdout.write(self.style.SUCCESS("데모 데이터를 만들었습니다."))
 
     def create_user(self, data, password):
@@ -113,10 +127,12 @@ class Command(BaseCommand):
         today = timezone.localdate()
         BodyComposition.objects.bulk_create(
             BodyComposition(
-                user=user, measured_at=today - timedelta(days=ago), weight_kg=weight, skeletal_muscle_mass_kg=muscle,
-                body_fat_mass_kg=fat, body_fat_percentage=percentage, bmi=bmi,
+                user=user, measured_at=today - timedelta(days=ago), height_cm=data["profile"]["height_cm"],
+                weight_kg=weight, skeletal_muscle_mass_kg=muscle,
+                body_fat_mass_kg=fat, body_fat_percentage=percentage, bmi=bmi, inbody_score=score,
+                segmental_muscle=parts,
             )
-            for ago, weight, muscle, fat, percentage, bmi in data["body"]
+            for ago, weight, muscle, fat, percentage, bmi, score, parts in data["body"]
         )
         return user
 
@@ -124,7 +140,8 @@ class Command(BaseCommand):
         """플랜을 만들고 어제까지의 운동일을 완료 처리한다. 완료한 횟수를 돌려준다."""
         today = timezone.localdate()
         plan = save_routine(
-            user, user.profile, build_routine(exercises), start_date=today - timedelta(days=STARTED_DAYS_AGO)
+            user, user.profile, build_routine(exercises, data["scale"]),
+            start_date=today - timedelta(days=STARTED_DAYS_AGO),
         )
         base_weights = {exercises[row[0]].id: row[4] * data["scale"] for _, rows in DAYS for row in rows}
         past_days = WorkoutDay.objects.filter(week__plan=plan, scheduled_date__lt=today).select_related("week")
@@ -158,10 +175,13 @@ class Command(BaseCommand):
             status=WorkoutSession.Status.COMPLETED, ended_at=ended_at, overall_rpe=7
         )
         WorkoutDay.objects.filter(pk=day.pk).update(status=WorkoutDay.Status.COMPLETED, completed_at=ended_at)
+        # record_attendance는 오늘 날짜로 기록하므로 지난 출석은 직접 만든다. achieved_at은 만든 뒤에만 바꿀 수 있다.
+        attendance = Attendance.objects.create(user=user, date=day.scheduled_date, workout_day=day)
+        Attendance.objects.filter(pk=attendance.pk).update(achieved_at=ended_at)
 
 
-def build_routine(exercises):
-    """AI 응답(ai/routine_response.schema.json)과 같은 구조의 4주 루틴."""
+def build_routine(exercises, scale=1):
+    """AI 응답(ai/routine_response.schema.json)과 같은 구조의 4주 루틴. 중량은 주마다 2.5kg씩 올린다."""
     return {
         "title": "초급 근력 4주 루틴",
         "weeks": [
@@ -179,9 +199,10 @@ def build_routine(exercises):
                                 "sets": sets - (week == 4),
                                 "reps_min": reps_min,
                                 "reps_max": reps_max,
+                                "weight_kg": weight * scale + WEEKLY_INCREASE_KG * (week - 1) if weight else None,
                                 "rest_seconds": 120 if order == 0 else 60,
                             }
-                            for order, (external_id, sets, reps_min, reps_max, _) in enumerate(rows)
+                            for order, (external_id, sets, reps_min, reps_max, weight) in enumerate(rows)
                         ],
                     }
                     for offset, (title, rows) in zip(DAY_OFFSETS, DAYS)

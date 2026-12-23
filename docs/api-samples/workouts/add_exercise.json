@@ -1,0 +1,27 @@
+{
+  "id": 97,
+  "order": 5,
+  "exercise": {
+    "id": 882,
+    "name_en": "Wide-Grip Lat Pulldown",
+    "name_ko": "와이드 그립 랫 풀다운",
+    "equipment": "cable",
+    "primary_muscles": [
+      "lats"
+    ],
+    "image_urls": [
+      "/static/exercises/Wide-Grip_Lat_Pulldown/0.jpg",
+      "/static/exercises/Wide-Grip_Lat_Pulldown/1.jpg"
+    ]
+  },
+  "target_sets": 4,
+  "target_reps_min": 8,
+  "target_reps_max": 10,
+  "target_weight": 42.5,
+  "rest_seconds": 60,
+  "notes": "지난 기록(12/19)대로 채웠어요.",
+  "is_required": false,
+  "is_hold": false,
+  "replaced_from": null,
+  "is_added": true
+}

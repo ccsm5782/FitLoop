@@ -47,7 +47,7 @@ FitLoop는 사용자의 신체 정보, 운동 목적, 경험, 일정, 부상·�
 - 사용자는 데이터셋의 **운동 사진과 설명**을 보며 루틴을 수행하고, 실제 중량·횟수·세트를 기록한다.
 - 종목별 만족도와 체감 난도(RPE), 통증 여부를 남기면 운동 선호도와 다음 주 계획에 반영된다.
 - 통증이 생기면 해당 종목을 즉시 중단하고 안전한 대체 운동을 고를 수 있다.
-- 인바디 결과지나 앱 화면 이미지를 올리면 AI가 체성분 6개 항목으로 변환하고, 사용자가 확인·수정한 숫자만 저장한다.
+- 인바디 결과지나 앱 화면 이미지를 올리면 AI가 체성분 6개 항목과 인바디 점수, 부위별 근육으로 변환하고, 사용자가 확인·수정한 숫자만 저장한다.
 - 운동을 완료한 사용자는 **수행한 루틴과 후기를 커뮤니티에 공유**하고, 다른 사용자의 게시물에 좋아요와 댓글을 남긴다.
 
 ---
@@ -138,8 +138,8 @@ FitLoop는 사용자의 신체 정보, 운동 목적, 경험, 일정, 부상·�
 ### 초기 프로필
 - 생년 또는 나이, 성별(선택·미응답 허용), 키, 체중
 - 목표: 감량 / 근비대 / 체력 / 건강관리
-- 수준: 초급 / 중급 / 숙련
-- 주당 가능 일수(1~7), 회당 시간(20~180분), 장소(헬스장 / 집 / 야외)
+- 수준: 초급 / 중급 / 고급
+- 주당 가능 일수(1~7)와 희망 요일(선택), 회당 시간(20~180분), 장소(헬스장 / 집 / 야외)
 - 집중 부위(복수 선택)
 - 부상·통증 부위와 설명(선택)
 - 면책 안내 확인
@@ -399,7 +399,7 @@ user, workout_day, from_exercise, to_exercise, reason(NO_EQUIPMENT/PAIN/PREFEREN
 user, date, workout_day, achieved_at (같은 날 중복 출석 방지)
 
 ### BodyComposition
-user, measured_at, weight_kg, skeletal_muscle_mass_kg, body_fat_mass_kg, body_fat_percentage, bmi, extraction_confidence?, source(IMAGE/MANUAL), ai_raw_json?(개발 시 최소화), user_confirmed, created_at
+user, measured_at, weight_kg, skeletal_muscle_mass_kg, body_fat_mass_kg, body_fat_percentage, bmi, inbody_score?, segmental_muscle?(JSON), extraction_confidence?, source(IMAGE/MANUAL), ai_raw_json?(개발 시 최소화), user_confirmed, created_at
 - **인바디 원본 경로를 DB에 저장하지 않는다.**
 
 ### CommunityPost
@@ -530,6 +530,7 @@ erDiagram
 | POST | `/api/body-compositions/extract/` | 이미지 분석, 숫자 임시 반환 (저장 안 함) | 최성민 |
 | POST | `/api/body-compositions/` | 사용자 확인 수치 저장 | 최성민 |
 | GET | `/api/body-compositions/` | 변화 목록 | 최성민 |
+| DELETE | `/api/body-compositions/{id}/` | 본인 기록 삭제 | 김유민 |
 
 ### 커뮤니티
 | Method | URL | 설명 | 담당 |
@@ -692,7 +693,7 @@ erDiagram
 AI를 호출하지 않고 DB 규칙으로 빠르게 후보를 만든다.
 1. 원래 운동과 다른 exercise
 2. primary_muscles 교집합 필수
-3. 통증 때문에 교체하면 pain_area 관련 금지 규칙 적용
+3. 통증 때문에 교체하면 pain_area 관련 금지 규칙 적용. 그 부위에 부담을 주는 근육이 주동근인 운동은 난이도와 관계없이 뺀다. 원래 운동의 주동근이 모두 빠지면(무릎 통증의 스쿼트) 자세를 잡는 근육(허리, 복근)을 뺀 보조근을 대신 채운다.
 4. 점수 = 주동근 일치 5 + 보조근 일치 2 + category 일치 2 + mechanic 일치 1 + 사용자 선호 보정
 5. 상위 5개 반환 (각 후보의 첫 사진 포함)
 6. 기구가 없어서 교체하면 현재와 다른 기구나 맨몸 운동을 우선
@@ -719,7 +720,7 @@ AI가 DB에 없는 운동을 만들지 못하도록 exercise_id 후보 목록을
 | 평균 RPE ≤5 + 완료율 ≥80% | 중량 또는 볼륨 2.5~5% 증가 후보 |
 | 평균 RPE 6~8 | 유지 또는 소폭 증가 |
 | 평균 RPE ≥9 또는 완료율 <60% | 볼륨(세트 수·운동 수) 감소 |
-| 통증 발생 | 해당 종목 중단, 대체 운동 제안, 통증 부위를 AI에 전달하되 의료 진단 표현 금지 |
+| 통증 발생 | 해당 종목 중단, 대체 운동 제안, 통증 부위를 AI에 전달하되 의료 진단 표현 금지. RPE가 낮아도 그 주에는 강도를 올리지 않음 |
 
 - 자동 조정 전후 차이를 사용자에게 한 문장으로 설명한다.
 - 집계는 Django가 하고 AI에는 요약만 보낸다. **AI가 실패하면 기존 주차를 복사하는 규칙 기반 fallback**을 쓴다.
@@ -740,8 +741,11 @@ AI에 보내는 요약 예시:
 
 ## 14. Streak 정의
 - 하루의 필수 PlannedExercise를 모두 완료하고 세션을 완료하면 Attendance 1건 생성
-- current_streak: 오늘 출석했으면 오늘부터, 오늘은 안 했지만 어제 했으면 어제부터 연속 역산, 둘 다 아니면 0
-- best_streak: 전체 Attendance 날짜를 정렬해 최장 연속 일수 계산 (Should)
+- (12/21 변경, TEAM_LOG S-11) 달력 날짜가 아니라 **플랜에서 운동하기로 한 날**을 센다. 쉬는 날은 건너뛰고, 운동하기로 한 날을 빠뜨렸을 때만 끊긴다. 월·수·금 계획을 모두 지키면 3회 연속이다.
+- 운동하기로 한 날을 지킨 것: 그날 출석했거나, 그날 계획을 나중에 해서 출석이 그날 계획(workout_day)을 가리킬 때
+- current_streak: 운동하기로 한 날을 최근부터 거꾸로 세어 연속으로 지킨 횟수. 오늘 운동을 아직 안 했으면 끊긴 것으로 보지 않고 어제까지 센다
+- best_streak: 운동하기로 한 날을 처음부터 세어 가장 길게 연속으로 지킨 횟수
+- 플랜을 다시 만들면 보관된(ARCHIVED) 이전 플랜의 날짜는 지금 플랜 시작일 전까지만 센다
 - 같은 날 여러 세션은 1일로 계산
 - 날짜는 Asia/Seoul(KST) 기준
 
@@ -781,7 +785,7 @@ flowchart LR
 6. 추출값과 confidence·warnings만 브라우저에 반환
 7. 사용자가 확인·수정한 뒤 별도 API로 저장
 
-추출 항목 6개: `measured_at`, `weight_kg`, `skeletal_muscle_mass_kg`, `body_fat_mass_kg`, `body_fat_percentage`, `bmi`. 보이지 않는 값은 추측하지 않고 `null`로 반환한다.
+추출 항목: `measured_at`, `weight_kg`, `skeletal_muscle_mass_kg`, `body_fat_mass_kg`, `body_fat_percentage`, `bmi`, `inbody_score`(인바디 점수), `segmental_muscle`(부위별 근육: `trunk`, `left_arm`, `right_arm`, `left_leg`, `right_leg`마다 `kg`과 `level` `UNDER`/`NORMAL`/`OVER`). 보이지 않는 값은 추측하지 않고 `null`로 반환한다. 부위별 근육량과 등급은 AI가 결과지에 인쇄되어 있다고 답한 경우(`segmental_kg_printed`, `segmental_level_printed`가 `true`)에만 남기고, 아니면 서버가 비운다.
 
 ---
 
