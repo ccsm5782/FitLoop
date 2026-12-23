@@ -149,7 +149,7 @@ id와 숫자는 모두 예시다. 운동 id는 import한 데이터에 따라 PC�
 | `exercises/detail.json` | `GET /api/exercises/{id}/` | 운동 사진 컴포넌트, 운동 상세 | D3 |
 | `exercises/alternatives.json` | `GET /api/exercises/{id}/alternatives/?reason=&pain_area=&workout_day_id=` | 대체 운동 모달 (상위 5개). `workout_day_id`는 선택이고, 주면 그날 계획에 이미 있는 운동을 후보에서 뺀다 | D4 |
 | `workouts/replace.request.json`, `workouts/replace.json` | `POST /api/workout-days/{id}/replace/` | 교체 후 오늘의 운동 화면 갱신 | D4 |
-| `workouts/move_to_today.json` | `POST /api/workout-days/{id}/move-to-today/` (본문 없음). 쉬는 날에 플랜의 같은 주에서 가장 가까운 예정 운동의 날짜를 오늘로 바꾼다. `workout_day`는 `today.json`과 같은 모양, `moved_from`은 원래 날짜. 오늘 운동이 이미 있거나, 다른 주이거나, 더 가까운 운동이 있거나, 시작·완료했거나, 지난 플랜이면 400 | 오늘의 운동 쉬는 날 카드의 "오늘 하기" 버튼 | 12/22 |
+| `workouts/move_to_today.json` | `POST /api/workout-days/{id}/move-to-today/` (본문 없음). 쉬는 날에 플랜의 같은 주에서 가장 가까운 예정 운동의 날짜를 오늘로 바꾼다. `workout_day`는 `today.json`과 같은 모양, `moved_from`은 원래 날짜. 오늘 운동이 이미 있거나, 다른 주이거나, 더 가까운 운동이 있거나, 2일보다 뒤이거나, 오늘 이미 운동했거나, 시작·완료했거나, 지난 플랜이면 400 | 오늘의 운동 쉬는 날 카드의 "오늘 하기" 버튼 | 12/22 |
 | `workouts/exercise_options.json` | `GET /api/workout-days/{id}/exercise-options/?search=&muscle=&equipment=&level=` (20개씩, 조건은 운동 목록과 같음). 운동 추가 창의 목록이고 운동 목록(`exercises/list.json`)의 한 항목에 두 값이 붙는다. `pain_areas`는 프로필 통증 부위 중 이 운동이 부담을 줄 수 있는 곳(막지 않고 알리기만 함), `in_day`는 그날 계획에 이미 있는지 | 운동 수행 화면의 "운동 추가" 창 | 12/22 |
 | `workouts/add_exercise.request.json`, `workouts/add_exercise.json` | `POST /api/workout-days/{id}/exercises/` (201). 그날 맨 뒤에 선택 운동(`is_required: false`, `is_added: true`)으로 넣는다. 응답은 `replace.json`과 같은 모양. 세트·횟수·중량은 그 운동의 최근 기록 → 없으면 AI → 실패하면 기본값 순서로 정하고, 근거는 `notes`에 온다. 이미 있는 운동, 하루 개수 초과, 완료한 날, 지난 플랜은 400. 빼기는 `DELETE /api/workout-days/{id}/exercises/{planned_id}/` (204). 직접 추가하지 않았거나 기록을 저장한 운동은 400 | 운동 수행 화면의 "운동 추가", "빼기" | 12/22 |
 
@@ -158,7 +158,7 @@ id와 숫자는 모두 예시다. 운동 id는 import한 데이터에 따라 PC�
 | 파일 | API | 김유민이 쓰는 곳 | 필요한 날 |
 | --- | --- | --- | --- |
 | `workouts/sessions_completed.json` | `GET /api/workout-sessions/completed/?unposted=true` | 후기 작성 시 완료 운동 선택, `routine_snapshot` 만들기 | D3 |
-| `workouts/today.json`, `workouts/today_rest_day.json` | `GET /api/workouts/today/` | 대체 운동 모달을 붙일 운동(`exercises[].id`) | D4 |
+| `workouts/today.json`, `workouts/today_rest_day.json` | `GET /api/workouts/today/`. `worked_today`는 오늘 시작했거나 마친 운동이 있는지(쉬는 날에 놓친 운동을 한 경우 포함) | 대체 운동 모달을 붙일 운동(`exercises[].id`) | D4 |
 | `workouts/session_complete.request.json`, `workouts/session_complete.json` | `POST /api/sessions/{id}/complete/` | 완료 시 출석·Streak 표시 | D4 |
 | `body/body_compositions.json` | `GET /api/body-compositions/` (측정일 오름차순). `inbody_score`, `segmental_muscle`은 없으면 null. 삭제는 `DELETE /api/body-compositions/{id}/` (204) | 대시보드 체성분 차트, 이전 대비 증감 | D5 |
 
@@ -167,7 +167,7 @@ id와 숫자는 모두 예시다. 운동 id는 import한 데이터에 따라 PC�
 | 파일 | API |
 | --- | --- |
 | `workouts/plan.json` | `POST /api/plans/generate/` (201), `GET /api/plans/current/` (없으면 404), `POST /api/plans/{id}/adjust-next-week/` (다음 주 조정). 실제 응답은 4주 전체이고 샘플은 2주만 적었다. 계획 운동의 `target_weight`는 처음 루틴부터 AI가 체성분을 보고 정한 값이 들어가고(맨몸·밴드·버티는 운동은 null), `is_added`는 운동 화면에서 직접 추가한 운동이면 true다. 계획 운동이 들어가는 다른 응답(`today.json`, `session_detail.json`, `replace.json`, `move_to_today.json`)도 같다 |
-| `workouts/session_detail.json` | `POST /api/workout-days/{id}/start/` (새로 시작 201, 이어하기 200, 오늘보다 뒤인 날·완료한 날·지난 플랜은 400), `GET /api/sessions/{id}/` (화면 새로고침용) |
+| `workouts/session_detail.json` | `POST /api/workout-days/{id}/start/` (새로 시작 201, 이어하기 200, 오늘보다 뒤인 날·완료한 날·지난 플랜은 400. 놓친 운동은 2일이 지났거나, 오늘 할 운동이 있거나, 오늘 이미 운동했으면 400), `GET /api/sessions/{id}/` (화면 새로고침용) |
 | `workouts/session_log.request.json`, `workouts/session_log.json` | `POST /api/sessions/{id}/logs/` (같은 종목을 다시 보내면 덮어쓴다) |
 | `body/extract.json` | `POST /api/body-compositions/extract/` (multipart `image`). 저장은 하지 않고 읽은 값만 준다. 못 읽은 값은 null. 부위별 근육은 다섯 부위가 모두 있고 부위마다 `kg`, `level` |
 
@@ -216,7 +216,7 @@ id와 숫자는 모두 예시다. 운동 id는 import한 데이터에 따라 PC�
 | --- | --- | --- |
 | `WorkoutPlan` | user, title, goal, start_date, end_date, status(`ACTIVE`/`ARCHIVED`), source(`AI`/`MANUAL`), generation_version, created_at | `user.workout_plans` |
 | `PlanWeek` | plan, week_number, focus, adjustment_reason | `plan.weeks` |
-| `WorkoutDay` | week, scheduled_date, title, estimated_minutes, status(`PLANNED`/`IN_PROGRESS`/`COMPLETED`/`SKIPPED`), completed_at | `week.days` |
+| `WorkoutDay` | week, scheduled_date, title, estimated_minutes(AI가 준 값. API는 계획한 운동으로 계산한 값을 준다), status(`PLANNED`/`IN_PROGRESS`/`COMPLETED`/`SKIPPED`), completed_at | `week.days` |
 | `PlannedExercise` | workout_day, exercise, order, target_sets, target_reps_min, target_reps_max, target_weight?, rest_seconds, notes, is_required, replaced_from? | `workout_day.planned_exercises` |
 | `WorkoutSession` | user, workout_day, started_at, ended_at?, status(`IN_PROGRESS`/`COMPLETED`), overall_rpe?, fatigue?, pain_occurred, pain_area?, feedback_note | `user.workout_sessions`, `workout_day.sessions` |
 | `ExerciseLog` | session, planned_exercise?, exercise, satisfaction(0~5), rpe?(1~10), pain_occurred, pain_area?, note | `session.exercise_logs` |
