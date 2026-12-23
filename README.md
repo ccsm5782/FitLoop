@@ -641,19 +641,9 @@ pjt_12/             12회차 수업 템플릿
 | 공통 파일을 바꾸면 바로 공유 | ✅ 공유 문서를 만든 뒤로는 바꾼 파일을 모두 적었어요 |
 | 비밀 값은 커밋하지 않기 | ✅ `.env`와 DB 파일은 `.gitignore`로 뺐어요 |
 
-### GitLab 기록
-
-| 커밋 목록 | 브랜치 그래프 |
-| --- | --- |
-| <img src="docs/images/gitlab_commits.jpg" alt="GitLab develop 브랜치 커밋 목록" width="420"> | <img src="docs/images/gitlab_graph.jpg" alt="feature 브랜치가 develop에 합쳐지는 GitLab 브랜치 그래프" width="420"> |
-
-<img src="docs/images/gitlab_merge_requests.jpg" alt="합친 머지 요청 목록 22개" width="640">
-
-머지 요청 22개를 합쳤어요. 제출용 기획서와 간트차트는 [docs/submission/](docs/submission/)에 있어요.
-
 ### 일정
 
-12/11에 세운 계획이에요. 주말은 밀린 작업을 하려고 비워 두었어요.
+12/11에 세운 계획이에요. 주말은 밀린 작업을 하려고 비워 두었어요. 제출용 기획서와 간트차트는 [docs/submission/](docs/submission/)에 있어요.
 
 ```mermaid
 gantt
