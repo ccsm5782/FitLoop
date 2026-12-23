@@ -66,7 +66,7 @@ AI를 기다리지 않고, 비슷한 운동 5개를 바로 추천해요.
 
 연속 운동, 완료율, 볼륨, 예상 1RM, 체성분 변화를 대시보드 한 곳에서 확인해요.
 
-![대시보드에서 기간을 7일, 90일, 30일로 바꾸고 볼륨 차트를 표로 펼쳐 보는 과정](docs/images/dashboard.gif)
+![대시보드 달력에서 날짜를 눌러 그날 운동을 보고, 기간을 바꾸고, 볼륨 차트를 표로 펼쳐 보는 과정](docs/images/dashboard.gif)
 
 <details>
 <summary>📸 화면 캡처로 자세히 보기</summary>
@@ -641,19 +641,9 @@ pjt_12/             12회차 수업 템플릿
 | 공통 파일을 바꾸면 바로 공유 | ✅ 공유 문서를 만든 뒤로는 바꾼 파일을 모두 적었어요 |
 | 비밀 값은 커밋하지 않기 | ✅ `.env`와 DB 파일은 `.gitignore`로 뺐어요 |
 
-### GitLab 기록
-
-| 커밋 목록 | 브랜치 그래프 |
-| --- | --- |
-| <img src="docs/images/gitlab_commits.jpg" alt="GitLab develop 브랜치 커밋 목록" width="420"> | <img src="docs/images/gitlab_graph.jpg" alt="feature 브랜치가 develop에 합쳐지는 GitLab 브랜치 그래프" width="420"> |
-
-<img src="docs/images/gitlab_merge_requests.jpg" alt="합친 머지 요청 목록 22개" width="640">
-
-머지 요청 22개를 합쳤어요. 제출용 기획서와 간트차트는 [docs/submission/](docs/submission/)에 있어요.
-
 ### 일정
 
-12/11에 세운 계획이에요. 주말은 밀린 작업을 하려고 비워 두었어요.
+12/11에 세운 계획이에요. 주말은 밀린 작업을 하려고 비워 두었어요. 제출용 기획서와 간트차트는 [docs/submission/](docs/submission/)에 있어요.
 
 ```mermaid
 gantt
