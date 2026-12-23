@@ -274,7 +274,6 @@ def build_planned_exercises(day, items, weights=None):
 # ----------------------------------------------------------------------
 
 
-@transaction.atomic
 def check_late_start(user, workout_day):
     """놓친 운동은 2일 안에, 쉬는 날에, 하루에 하나만 할 수 있다. (김유민)
 
@@ -290,6 +289,7 @@ def check_late_start(user, workout_day):
         raise ValidationError({"detail": "오늘 이미 다른 운동을 시작했습니다. 놓친 운동은 하루에 하나만 할 수 있습니다."})
 
 
+@transaction.atomic
 def start_session(user, workout_day):
     """세션을 시작한다. 이미 진행 중인 세션이 있으면 그 세션을 돌려준다. (세션, 새로 만들었는지)"""
     if workout_day.week.plan.status != WorkoutPlan.Status.ACTIVE:

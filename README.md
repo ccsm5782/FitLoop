@@ -34,13 +34,13 @@ SSAFY 1학기 관통 프로젝트 | 2026.12.11 ~ 12.24 | 최성민 · 김유민
 
 ### 🤖 내 몸에 맞는 4주 루틴을 AI가 짜 줘요
 
-목표, 운동 수준, 운동할 요일, 아픈 부위를 보고 4주치 루틴을 만들어요. (AI 응답 7~14초)
+목표, 운동 수준, 운동할 요일, 아픈 부위를 보고 4주치 루틴을 만들어요. (AI 응답 7~19초)
 
 ![새 플랜 만들기를 누르면 AI가 4주 루틴을 만들고 주차별 운동이 나오는 과정](docs/images/routine.gif)
 
 ### 📝 운동을 기록하면 다음 주 루틴이 바뀌어요
 
-이번 주에 힘들었던 운동, 아팠던 운동을 보고 다음 주 계획을 고쳐요. (AI 응답 약 3초)
+이번 주에 힘들었던 운동, 아팠던 운동을 보고 다음 주 계획을 고쳐요. (AI 응답 3~5초)
 
 ![세트와 만족도, 무릎 통증을 기록하고 운동을 마친 뒤 AI가 레그프레스를 다른 운동으로 바꾸는 과정](docs/images/record_adjust.gif)
 
@@ -282,14 +282,16 @@ flowchart LR
 - **후보 고르기** — 운동 수준과 장소에 맞는 기구만 남기고, 통증 부위에 부담 주는 동작을 뺍니다. 무릎이 아프면 점프와 런지가, 허리가 아프면 데드리프트가 빠집니다. 근육마다 5개씩, 집중 부위는 9개까지 고릅니다. 5번 이상 평가했는데 평균 만족도가 1점 미만인 운동도 뺍니다. ([selectors.py](FitLoop/backend/workouts/selectors.py))
 - **중량** — 최근 체성분(체중, 골격근량, 체지방률, 부위별 근육 등급)을 함께 보내 운동마다 주차별 시작 중량을 받습니다. 운동 화면의 세트 칸에 이 중량이 미리 들어갑니다. 자세한 내용은 아래 "개인 맞춤 중량"에 있습니다.
 - **운동 날짜** — 날짜는 AI가 아니라 Django가 정합니다. 희망 요일(예: 월·수·금)을 고르면 그 요일에, 고르지 않으면 쉬는 날이 고르게 들어가도록 나눕니다. AI는 정해진 날짜에 운동만 채웁니다.
+- **예상 시간** — AI가 준 시간은 프로필의 1회 운동 시간(예: 60분)을 거의 그대로 돌려줘서 쓰지 않습니다. 준비 5분 + 종목마다 {세트 × (횟수 × 4초 + 휴식) + 이동 2분}으로 계산해 5분 단위로 보여 주고, 운동을 바꾸거나 추가해도 다시 계산됩니다. 데모 계정은 30~40분입니다. ([selectors.py](FitLoop/backend/workouts/selectors.py) `estimate_minutes`)
 - **저장** — 검증을 통과한 루틴만 transaction 하나로 저장합니다. 새 플랜을 만들어도 기존 플랜은 지우지 않고 보관합니다.
 
 ### 운동 기록 · 최성민
 
 - 세트별 중량·횟수·완료 여부, 종목별 만족도(0~5), RPE(1~10), 통증을 기록합니다. 중간에 나갔다 와도 이어서 할 수 있습니다.
+- 완료 칸에 체크한 세트만 한 것으로 셉니다. 체크한 세트가 없으면 저장하기 전에 알려 주고, 통증 때문에 못 한 운동은 통증만 적어 저장할 수 있습니다.
 - 통증에 체크하면 부위를 고르게 하고, 운동을 멈추라는 안내를 띄웁니다.
 - 만족도는 `ExercisePreference`에 평균으로 쌓여 다음 주 조정과 새 루틴의 후보 고르기에 쓰입니다. 기록을 고쳐도 두 번 더해지지 않도록 매번 전체 기록으로 다시 계산합니다.
-- 끝낸 운동은 수정할 수 없고, 플랜 화면에서 다시 볼 수 있습니다. 아직 오지 않은 날의 운동은 미리 시작할 수 없습니다.
+- 끝낸 운동은 수정할 수 없고, 플랜 화면에서 다시 볼 수 있습니다. 아직 오지 않은 날의 운동은 미리 시작할 수 없고, 놓친 운동은 2일 안의 쉬는 날에 할 수 있습니다(아래 "출석·연속 운동").
 
 ### AI 다음 주 조정 · 최성민
 
@@ -618,16 +620,20 @@ pjt_12/             12회차 수업 템플릿
 | `feature/ai-gms-client` | GMS 연결 |
 | `feat/login`, `feature/integrate-login` | Django·Vue 초기 구성, JWT 로그인 |
 | `feature/exercise-profile` | 운동 데이터, 프로필 |
-| `feature/workouts-models` | 운동 플랜·기록 모델 |
-| `feature/ai-routine` | AI 루틴, 운동 기록, 인바디 |
-| `feature/demo-readme`, `feature/readme-detail`, `feature/readme`, `feature/presentation-docs` | 데모 데이터, README |
-| `feature/community`, `feature/community-should`, `feature/community-fixes` | 커뮤니티, 댓글 수정·목록 나누기, 화면 수정 |
+| `feature/workouts-models`, `feature/api-samples` | 운동 플랜·기록 모델, API 응답 예시 |
+| `feature/ai-routine` | AI 루틴, 운동 기록, 인바디, 다음 주 조정 |
+| `feature/pain-intensity`, `feature/routine-rating`, `feature/gradual-progression` | 통증이 있던 주 강도 유지, 만족도 낮은 운동 빼기, 주차별 증가 폭 |
+| `feature/community`, `feature/community-should`, `feature/community-fixes`, `feature/community-ui`, `feature/snapshot-toggle` | 커뮤니티, 댓글 수정·목록 나누기, 화면 정리 |
 | `feature/attendance`, `feature/attendance-demo` | 출석·연속 운동, 데모 출석 기록 |
-| `feature/replacements` | 대체 운동 |
-| `feature/dashboard` | 대시보드 |
-| `feature/pain-intensity` | 통증이 있던 주에는 다음 주 강도를 올리지 않음 |
+| `feature/replacements`, `feature/move-workout` | 대체 운동, 쉬는 날에 다음 운동 당기기 |
+| `feature/dashboard`, `feature/dashboard-calendar`, `fix/dashboard-spacing` | 대시보드, 운동 달력 |
+| `feature/inbody-detail`, `feature/inbody-forms`, `feature/inbody-no-guess`, `feature/inbody-since-color` | 인바디 점수·부위별 근육, 체성분 화면 |
+| `feature/profile-weekdays`, `feature/exercises-ui` | 희망 요일, 프로필·운동 찾기 화면 |
+| `feature/nav-ui`, `feature/today-ui`, `feature/plan-ui`, `feature/session-ui` | 메뉴, 오늘의 운동·플랜·운동 수행 화면, 운동 추가 |
+| `fix/scenario-feedback`, `fix/spec-gaps`, `feature/author-calendar`, `feature/sim-fixes` | 시나리오·명세·보안 점검에서 찾은 문제 수정 |
 | `feature/docs-troubleshooting` | 트러블슈팅 기록 |
-| `fix/scenario-feedback` | 무릎 통증 대체 운동, 로그인·회원가입 화면 |
+| `feature/demo-readme`, `feature/readme-detail`, `feature/readme`, `feature/scenario-gifs`, `feature/presentation-docs`, `feature/readme-reflection`, `feature/readme-setup`, `feature/readme-images` | 데모 데이터, README |
+| `feature/submission-docs`, `feature/yumin-followup`, `feature/final-check` | 기획서·간트차트, API 예시 맞추기, 마감 전 확인 |
 
 </details>
 
@@ -636,7 +642,7 @@ pjt_12/             12회차 수업 템플릿
 | 규칙 | 돌아보면 |
 | --- | --- |
 | 커밋은 `타입: 한글 요약` | ✅ 저장소를 만들 때의 커밋 2개를 빼고 모두 지켰어요 |
-| 기능은 `feature/*`에서 만들어 `develop`에 병합 | ✅ 지켰어요. 다만 이름이 다른 브랜치(`feat/login`, `fix/scenario-feedback`)가 두 개 있어요 |
+| 기능은 `feature/*`에서 만들어 `develop`에 병합 | ✅ 지켰어요. 다만 이름이 다른 브랜치(`feat/login`, 버그 수정용 `fix/*` 3개)가 네 개 있어요 |
 | `master`에는 마감 때 한 번만 병합 | ⚠️ 한 번 어겼어요. 머지 요청 대상을 확인하지 않아 `master`로 들어갔고, 되돌리지 않고 `develop`을 맞췄어요 |
 | 공통 파일을 바꾸면 바로 공유 | ✅ 공유 문서를 만든 뒤로는 바꾼 파일을 모두 적었어요 |
 | 비밀 값은 커밋하지 않기 | ✅ `.env`와 DB 파일은 `.gitignore`로 뺐어요 |
