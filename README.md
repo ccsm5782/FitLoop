@@ -7,6 +7,8 @@
 
 SSAFY 1학기 관통 프로젝트 | 2026.12.11 ~ 12.24 | 최성민 · 김유민
 
+📑 **발표 자료:** [PDF](docs/presentation/FitLoop_발표자료.pdf) · [PPT](docs/presentation/FitLoop_발표자료.pptx) · [발표 대본](docs/presentation/FitLoop_발표대본.md) (2026.12.24 최종 발표, 본문 21장과 시연 백업·부록)
+
 ![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
 ![Django 5.2](https://img.shields.io/badge/Django-5.2-092E20?logo=django&logoColor=white)
 ![Vue.js 3](https://img.shields.io/badge/Vue.js-3-4FC08D?logo=vuedotjs&logoColor=white)
