@@ -125,16 +125,16 @@ SSAFY 1학기 관통 프로젝트 | 2026.12.11 ~ 12.24 | 최성민 · 김유민
 ### 1. 저장소와 운동 데이터 받기
 
 ```bash
-git clone https://lab.ssafy.com/ccsm5782/12-pjt.git
-cd 12-pjt
+git clone https://github.com/ccsm5782/FitLoop.git
+cd FitLoop
 
-# 운동 데이터 (사진 포함 약 100MB, 저장소에는 올리지 않음). 12-pjt 폴더 안에 받아요
+# 운동 데이터 (사진 포함 약 100MB, 저장소에는 올리지 않음). 저장소 최상위 폴더 안에 받아요
 git clone --depth 1 https://github.com/yuhonas/free-exercise-db.git
 ```
 
 ### 2. 백엔드 실행
 
-`12-pjt` 폴더에서 시작해요.
+저장소 최상위 폴더(`git clone`으로 만든 `FitLoop`)에서 시작해요.
 
 ```bash
 cd FitLoop/backend
@@ -160,7 +160,7 @@ PowerShell에서는 가상환경을 켜는 명령만 `venv\Scripts\Activate.ps1`
 
 ### 3. 프론트엔드 실행
 
-백엔드는 켜 둔 채로 새 터미널을 열고, `12-pjt` 폴더에서 시작해요.
+백엔드는 켜 둔 채로 새 터미널을 열고, 저장소 최상위 폴더에서 시작해요.
 
 ```bash
 cd FitLoop/frontend
